@@ -10,3 +10,5 @@ output "demo_key" {
   value     = module.api.demo_key
   sensitive = true
 }
+output "amplify_app_id" { value = module.web_amplify.app_id }
+output "amplify_url" { value = module.web_amplify.url }

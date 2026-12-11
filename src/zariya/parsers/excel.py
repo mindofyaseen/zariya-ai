@@ -30,6 +30,7 @@ HEADER_SYNONYMS: dict[str, list[str]] = {
     "udhaar": ["udhaar", "udhar", "baqaya", "balance", "outstanding", "receivable", "due", "credit", "baki", "baaki"],
     "invoice": ["invoice", "invoice no", "bill no", "inv", "parchi no", "receipt"],
     "per_carton": ["per carton", "pcs/ctn", "units per carton", "packing size"],
+    "credit_limit": ["credit limit", "limit", "udhaar limit", "udhaar had", "had", "credit had"],
 }
 
 
@@ -73,7 +74,7 @@ def classify_sheet(sheet_name: str, m: dict[str, int]) -> str:
         if "supplier" in m or any(w in n for w in ("purchase", "khareed", "kharid", "supplier", "buying")):
             return "purchases"
         return "sales"
-    if "party" in m and "udhaar" in m:
+    if "party" in m and "udhaar" in m and not ({"phone", "city", "credit_limit"} & set(m)):
         return "openings"
     if "party" in m or "supplier" in m:
         return "parties"
@@ -105,7 +106,7 @@ def parse_tables(filename: str, content: bytes, ds: Dataset | None = None,
                  llm_mapper: Callable[[list[str]], dict[str, str]] | None = None,
                  today: str = "2026-12-01") -> Dataset:
     ds = ds or Dataset()
-    res = Resolver(ds)
+    res = Resolver.for_ds(ds)
     kind_src = "csv" if filename.lower().endswith(".csv") else "excel"
     for sheet, rows in read_tables(filename, content):
         # header row = first row with >= 2 non-empty cells
@@ -115,6 +116,12 @@ def parse_tables(filename: str, content: bytes, ds: Dataset | None = None,
         headers = rows[hdr_i]
         m = map_headers(headers, llm_mapper)
         kind = classify_sheet(sheet, m)
+        # "Udhaar on 31/10/2026": the opening balance date is written in the header
+        sheet_today = today
+        if "udhaar" in m:
+            import re as _re
+            dm = _re.search(r"\d{1,2}[/-]\d{1,2}[/-]\d{2,4}", str(headers[m["udhaar"]] or ""))
+            sheet_today = parse_date(dm.group(0), today) if dm else today
         if kind == "unknown":
             ds.warnings.append(f"{filename}/{sheet}: could not recognise columns {headers}")
             continue
@@ -131,13 +138,15 @@ def parse_tables(filename: str, content: bytes, ds: Dataset | None = None,
 
             if kind == "parties":
                 role = "supplier" if "supplier" in m and g("supplier") else "customer"
-                res.party(str(g("party") or g("supplier") or ""), prov, role=role, phone=g("phone"),
-                          city=(str(g("city")).strip() if g("city") else None))
+                party = res.party(str(g("party") or g("supplier") or ""), prov, role=role, phone=g("phone"),
+                                  city=(str(g("city")).strip() if g("city") else None))
+                if g("credit_limit") not in (None, ""):
+                    party.credit_limit = _num(ds, g("credit_limit"), prov, loc("credit_limit"))
                 if g("udhaar") not in (None, ""):
-                    _opening(ds, res, g("party"), g("udhaar"), prov, today, loc("udhaar"))
+                    _opening(ds, res, g("party"), g("udhaar"), prov, sheet_today, loc("udhaar"), phone=g("phone"))
                 continue
             if kind == "openings":
-                _opening(ds, res, g("party"), g("udhaar"), prov, today, loc("udhaar"), phone=g("phone"))
+                _opening(ds, res, g("party"), g("udhaar"), prov, sheet_today, loc("udhaar"), phone=g("phone"))
                 continue
             if kind in ("items", "stock"):
                 price = _num(ds, g("rate"), prov, loc("rate"))
@@ -196,7 +205,7 @@ def parse_tables(filename: str, content: bytes, ds: Dataset | None = None,
             key = (g("invoice") or "", party.id, d)
             if key not in docs:
                 klass = PurchaseDoc if is_purchase else SalesDoc
-                docs[key] = klass(party.id, d, [], provenance=[])
+                docs[key] = klass(party.id, d, [], provenance=[], ref=str(g("invoice") or "").strip())
             doc = docs[key]
             doc.lines.append(line)
             doc.provenance.append(prov)

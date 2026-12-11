@@ -10,3 +10,15 @@ Scope: everything in `infra/terraform` plus the app. Status: ✅ good · ⚠️ 
 | Performance efficiency | ✅ | Serverless and on-demand; cheap model for routing, strong model only for extraction/vision; deterministic parsers do the heavy lifting; CloudFront caching for static files | Migration ~45 s for the sample set; Ask ~1 s. Batch ERP calls for books much larger than the sample. |
 | Cost optimization | ✅ | No NAT gateway; pay-per-request DynamoDB; Lambda; Nova models until Claude access; an LLM response cache for dev | ⚠️ No budget alarm (owner decision). The t3.xlarge ERP host is the main fixed cost: stop it after the hackathon. |
 | Sustainability | ✅ | Serverless scales to zero; small models where they are enough; one shared ERP host | Use Graviton for the ERP host in production. |
+
+
+## Scope v2 review (2026-12-11, evening)
+
+| Pillar | Status | Risk | Fix / accepted |
+|---|---|---|---|
+| Operational Excellence | Schedules (morning report, demo reset) are Terraform-managed; web deploy is scripted (`deploy_web.py`); every agent action is audited. | Manual Amplify deploys are not tied to git. | Accepted for the hackathon; connect the repo later. |
+| Security | Outbound messages need an approval id at the channel; judge sessions are HMAC-signed, 2 h, demo tenant only, rate limited; secret in Secrets Manager; scheduler role can only invoke the worker (SourceAccount condition). | Behind the Amplify proxy, per-IP limits may see a shared IP. | Global 300/h cap as backstop; ERP writes still need approval. |
+| Reliability | ERP writes are chunked, checkpointed every 200 and resumable; a re-run skips linked records; ids are unique per document. | One EC2 hosts both ERPs. | Accepted for the demo; documented. |
+| Performance Efficiency | Rules first, bounded parallel LLM; blocking-based resolution; 500 set parses in ~40 s on AWS, 5,000 in 13.5 s locally (rules). | Bedrock latency at the AI step. | Cap on AI messages; cached mode for the demo. |
+| Cost Optimization | Cut-over writes about 1/3 of the history; serverless pay-per-use; DynamoDB TTL cleans rate counters. | No budget alarm (owner decision). | Accepted. |
+| Sustainability | Fewer LLM calls (rules read ~98% of messages); no always-on compute except the demo ERP host. | ERP host runs 24/7. | Stop it after the hackathon. |

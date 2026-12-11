@@ -37,3 +37,36 @@ def test_tenant_isolation_on_files():
 
 def test_bad_upload_type():
     assert call("POST", "/api/uploads", {"filename": "evil.exe"})[0] == 400
+
+
+def _session(ip="203.0.113.7"):
+    ev = {"requestContext": {"http": {"method": "POST", "sourceIp": ip}}, "rawPath": "/api/demo/session", "headers": {}, "body": "{}"}
+    r = api.handler(ev)
+    return r["statusCode"], json.loads(r["body"])
+
+
+def test_judge_session_is_short_lived_and_signed(monkeypatch):
+    s, sess = _session()
+    assert s == 200 and sess["token"].startswith("zs1.") and sess["tenant"] == api.config.DEMO_TENANT
+    assert api.tenant_for(sess["token"]) == api.config.DEMO_TENANT
+    assert call("GET", "/api/insights", key=sess["token"])[0] == 200
+    tampered = sess["token"].replace(api.config.DEMO_TENANT, "test-tenant")
+    assert call("GET", "/api/jobs", key=tampered)[0] == 401  # cannot switch tenant
+    monkeypatch.setattr(api.time, "time", lambda: sess["expires"] + 1)
+    assert api.tenant_for(sess["token"]) is None  # expired
+
+
+def test_judge_session_rate_limited(monkeypatch):
+    monkeypatch.setattr(api.config, "DEMO_SESSIONS_PER_IP_HOUR", 2)
+    codes = [_session("198.51.100.9")[0] for _ in range(3)]
+    assert codes == [200, 200, 429]
+
+
+def test_insights_and_recovery_routes():
+    s, ins = call("GET", "/api/insights")
+    assert s == 200 and (ins.get("empty") or set(ins["findings"]) >= {"leakage", "mismatch", "payment_not_in_books"})
+    s, rec = call("GET", "/api/recovery")
+    assert s == 200 and isinstance(rec["items"], list) and isinstance(rec["outbox"], list)
+    s, rep = call("GET", "/api/report/morning")
+    assert s == 200 and "Subah bakhair" in rep["text"]
+    assert call("POST", "/api/findings/F-0000000000/decide", {"decision": "bill"})[0] == 400

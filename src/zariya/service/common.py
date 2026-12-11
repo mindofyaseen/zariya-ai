@@ -32,8 +32,13 @@ def ingest(store: Store, tenant: str, keys: list[str], use_llm: bool = True) -> 
     """S3 keys (tenant-scoped) -> one merged canonical Dataset. Returns (ds, file_reports)."""
     from ..parsers.excel import parse_tables
     from ..parsers.photo import read_photo
-    from ..parsers.whatsapp import migrate_chat
+    from ..parsers.whatsapp import migrate_chat, parse_chat
+    from ..parsers.client_chat import counterpart_from_filename, is_client_chat, migrate_client_chats, read_zip
+    from ..reconcile import reconcile
     ds, reports = Dataset(), []
+    # books first (they define the clients and the reference numbers), then chats, then photos
+    order = {"xlsx": 0, "xlsm": 0, "csv": 0, "zip": 1, "txt": 1}
+    keys = sorted(keys, key=lambda k: order.get(k.rsplit(".", 1)[-1].lower(), 2))
     for key in keys:
         raw = store.get_blob(tenant, key, as_json=False)
         if raw is None:
@@ -47,9 +52,19 @@ def ingest(store: Store, tenant: str, keys: list[str], use_llm: bool = True) -> 
                 parse_tables(name, raw, ds)
                 kind = "spreadsheet"
                 meta = {}
+            elif ext == "zip":
+                before = dict(ds.stats)
+                migrate_client_chats(read_zip(raw), ds, use_llm=use_llm)
+                kind, meta = "whatsapp_chats", {k: ds.stats.get(k, 0) - before.get(k, 0) for k in ds.stats
+                                               if isinstance(ds.stats.get(k), (int, float))}
             elif ext == "txt":
-                migrate_chat(name, raw.decode("utf-8", errors="replace"), ds, use_llm=use_llm)
-                kind, meta = "whatsapp", {}
+                text = raw.decode("utf-8", errors="replace")
+                if counterpart_from_filename(name) and is_client_chat(name, parse_chat(text)):
+                    migrate_client_chats([(name, text)], ds, use_llm=use_llm)  # 1:1 chat with one customer
+                    kind, meta = "whatsapp_client", {}
+                else:
+                    migrate_chat(name, text, ds, use_llm=use_llm)  # staff/group chat
+                    kind, meta = "whatsapp", {}
             elif ext in ("png", "jpg", "jpeg", "webp"):
                 _, meta = read_photo(name, raw, ds)
                 kind = "photo"
@@ -57,10 +72,13 @@ def ingest(store: Store, tenant: str, keys: list[str], use_llm: bool = True) -> 
                 reports.append({"file": name, "status": "unsupported"})
                 continue
             reports.append({"file": name, "kind": kind, "status": "ok", "ms": int((time.time() - t0) * 1000),
-                            **({"transcript": meta.get("transcript", [])[:40], "doc_type": meta.get("doc_type")} if kind == "photo" else {})})
+                            **({"transcript": meta.get("transcript", [])[:40], "doc_type": meta.get("doc_type")} if kind == "photo" else {}),
+                            **({"stats": meta} if kind == "whatsapp_chats" else {})})
         except Exception as e:
             log.exception("ingest failed")
             reports.append({"file": name, "status": "error", "error": str(e)[:300]})
+    # three sources, one truth: match chat/parchi docs to the books, find leakage and mismatches
+    ds.stats["reconcile"] = reconcile(ds)
     return ds, reports
 
 

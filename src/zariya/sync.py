@@ -95,6 +95,24 @@ def propose(store: Store, tenant: str, master: Dataset, *, text: str | None = No
     return proposals
 
 
+def proposal_from_doc(store: Store, tenant: str, ds: Dataset, kind: str, o: Any, *, raw: str, channel: str,
+                      sender: str, reason: str = "") -> dict:
+    """A pending proposal for a document the system already holds (e.g. a WhatsApp-only delivery found by
+    the Leakage Finder). Same approval path as a new message: nothing is written until the owner approves."""
+    pid = new_id("P")
+    p = {"id": pid, "status": "pending", "kind": kind, "channel": channel, "sender": sender, "raw": raw[:1000],
+         "summary": summarize(kind, o, ds) + (f" ({reason})" if reason else ""), "confidence": 0.9,
+         "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+         "risk": "money" if kind == "payment" else "normal", "new_party": False,
+         "object": {k: v for k, v in o.__dict__.items() if k not in ("lines", "provenance")} | {"provenance": [pv.__dict__ for pv in o.provenance]},
+         "lines": [l.__dict__ for l in getattr(o, "lines", [])],
+         "party": ds.parties[o.party_id].__dict__ | {"provenance": []},
+         "items": {l.item_id: ds.items[l.item_id].__dict__ | {"provenance": []} for l in getattr(o, "lines", [])},
+         "cites": [pv.cite() for pv in o.provenance]}
+    store.put(tenant, f"PROPOSAL#{pid}", p)
+    return p
+
+
 def trust(store: Store, tenant: str) -> dict:
     t = store.get(tenant, "TRUST") or {"approved": 0, "edited": 0, "rejected": 0}
     n = t["approved"] + t["edited"] + t["rejected"]

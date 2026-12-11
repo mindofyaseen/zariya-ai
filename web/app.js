@@ -13,7 +13,7 @@ let currentJob = null;
 async function api(method, path, body) {
   const r = await fetch(CFG.api + path, { method, headers: { "content-type": "application/json", "x-zariya-key": KEY }, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({ error: "bad response" }));
-  if (r.status === 401) { showLogin(); throw new Error("access key needed"); }
+  if (r.status === 401) { sessionStorage.removeItem("zk"); showLogin(); throw new Error(data.error || "access key needed"); }
   if (!r.ok) throw new Error(data.error || r.status);
   return data;
 }
@@ -24,11 +24,22 @@ $("#keyform").onsubmit = async (e) => {
   e.preventDefault(); KEY = $("#keyinput").value.trim(); sessionStorage.setItem("zk", KEY);
   try { await boot(); $("#login").classList.add("hidden"); tab("migrate"); } catch (err) { $("#keyerr").textContent = err.message; }
 };
+$("#demostart").onclick = async () => {
+  $("#demostart").disabled = true; $("#keyerr").textContent = "";
+  try {
+    const r = await fetch(CFG.api + "/api/demo/session", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || r.status);
+    KEY = d.token; sessionStorage.setItem("zk", KEY);
+    await boot(); $("#login").classList.add("hidden"); tab("migrate");
+  } catch (err) { $("#keyerr").textContent = err.message; }
+  $("#demostart").disabled = false;
+};
 $$("#tabs button").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
 function tab(name) {
   $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
   $$(".tab").forEach((t) => t.classList.toggle("hidden", t.id !== "tab-" + name));
-  ({ sync: loadSync, erps: renderErps, audit: loadAudit }[name] || (() => {}))();
+  ({ sync: loadSync, erps: renderErps, audit: loadAudit, insights: loadInsights, recovery: loadRecovery }[name] || (() => {}))();
 }
 
 async function boot() {
@@ -60,12 +71,16 @@ async function upload(files) {
   }
   $("#startjob").disabled = !uploaded.length;
 }
-$("#usesample").onclick = async () => {
-  const d = await api("POST", "/api/demo/sample-files", {});
-  uploaded.push(...d.keys);
-  $("#filelist").innerHTML += d.keys.map((k) => `<li>${esc(k.split("/").pop())} <span class="tag">sample</span> <span class="ok">✓</span></li>`).join("");
-  $("#startjob").disabled = false;
-};
+$$(".usesample").forEach((b) => (b.onclick = async () => {
+  b.disabled = true;
+  try {
+    const d = await api("POST", "/api/demo/sample-files", { set: b.dataset.set });
+    uploaded.push(...d.keys);
+    $("#filelist").innerHTML += d.keys.map((k) => `<li>${esc(k.split("/").pop())} <span class="tag">sample · ${esc(b.dataset.set)}</span> <span class="ok">✓</span></li>`).join("");
+    $("#startjob").disabled = false;
+  } catch (err) { $("#joberr").textContent = err.message; }
+  b.disabled = false;
+}));
 $("#startjob").onclick = async () => {
   const erps = $$("#erppick input:checked").map((i) => i.value);
   if (!erps.length) return ($("#joberr").textContent = "Pick at least one ERP.");
@@ -104,7 +119,7 @@ function renderXray(j) {
   if (j.xray) {
     const names = { phone: "Phones normalised", name: "Names cleaned", number: "Numbers read (Urdu/Roman/“k”)", merge_party: "Duplicate customers merged", merge_item: "Duplicate items merged", unit: "Units standardised", check: "Totals checked", missing: "Missing values", date: "Dates fixed" };
     $("#xray").innerHTML = `<h3>${j.xray.total} fixes, each traced to its source</h3>` + Object.entries(j.xray.groups).map(([k, rows]) => `
-      <details><summary>${esc(names[k] || k)} <span class="count">${rows.length}</span></summary>
+      <details><summary>${esc(names[k] || k)} <span class="count">${(j.xray.group_counts || {})[k] ?? rows.length}</span></summary>
       <table class="tbl"><tr><th>Before</th><th>After</th><th>Why</th><th>Source</th></tr>${rows.map((r) => `<tr><td class="mono">${esc(r.before)}</td><td class="mono">${esc(r.after)}</td><td>${esc(r.reason)}</td><td class="src">${r.cites.map(esc).join("<br>")}</td></tr>`).join("")}</table></details>`).join("");
   }
 }
@@ -115,8 +130,15 @@ function renderPlan(j) {
   $("#plancard").classList.remove("hidden");
   $("#planhash").textContent = "plan " + j.plan_hash.slice(0, 12);
   $("#plancounts").innerHTML = Object.entries(p.counts).map(([k, v]) => `<span class="chip"><b>${v}</b> ${names[k] || k}</span>`).join("");
-  $("#opcount").textContent = p.ops.length + " steps";
-  $("#ops").innerHTML = `<tr><th>#</th><th>Step</th><th>Source</th></tr>` + p.ops.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.label)}</td><td class="src">${o.cites.map(esc).join("<br>")}</td></tr>`).join("");
+  const total = p.ops_total || p.ops.length;
+  $("#opcount").textContent = p.ops_truncated ? `first rows of each kind; ${total.toLocaleString("en-US")} steps in all` : total + " steps";
+  $("#ops").innerHTML = `<tr><th>Step</th><th>Source</th></tr>` + p.ops.map((o) => `<tr><td>${esc(o.label)}</td><td class="src">${o.cites.map(esc).join("<br>")}</td></tr>`).join("");
+  const c = p.cutover || {}, a = p.amounts || {};
+  $("#plancut").innerHTML = c.cutover ? `<p><b>Cut-over ${esc(c.cutover)}</b>: older history becomes each customer's opening udhaar
+    (<span class="amt">${rs(a.opening_udhaar || 0)}</span> in all; ${(c.folded_sales || 0).toLocaleString("en-US")} old bills and ${(c.folded_payments || 0).toLocaleString("en-US")} old payments folded in).
+    Bills from ${esc(c.cutover)} onwards are written one by one (<span class="amt">${rs(a.sales || 0)}</span>).
+    ${c.proposals_held ? `<b>${c.proposals_held}</b> WhatsApp-only entries are <b>not</b> written; they wait in <a href="#" id="golk">Leakage &amp; Credit</a> for your decision.` : ""}</p>` : "";
+  if ($("#golk")) $("#golk").onclick = (e) => { e.preventDefault(); tab("insights"); };
   $("#planerps").textContent = j.erps.map(erpName).join(" + ");
   const ready = j.status === "awaiting_approval" || !CFG.stage || CFG.stage === "local";
   $("#approve").disabled = !ready;
@@ -231,6 +253,88 @@ function barChart(el, c, title) {
     g.onmouseleave = () => { tip.classList.add("hidden"); g.classList.remove("hov"); };
   });
 }
+
+// ---------- insights: leakage, galti pakar, credit ----------
+let INS = null, INSK = "leakage";
+$$("#instabs button").forEach((b) => (b.onclick = () => { INSK = b.dataset.k; $$("#instabs button").forEach((x) => x.classList.toggle("on", x === b)); renderInsights(); }));
+async function loadInsights() {
+  INS = await api("GET", "/api/insights");
+  $("#insempty").classList.toggle("hidden", !INS.empty);
+  if (INS.empty) { $("#kpis").innerHTML = ""; $("#inslist").innerHTML = ""; return; }
+  const r = INS.summary.reconcile || {}, c = INS.summary.credit || {};
+  $("#insasof").textContent = "data as of " + INS.as_of;
+  $("#kpis").innerHTML = [
+    ["Leakage (unbilled)", rs(r.leakage_amount || 0), `${r.leakage || 0} deliveries with no bill`],
+    ["Galti Pakar", (r.mismatch || 0).toLocaleString("en-US"), "same sale, different numbers"],
+    ["Payment not in books", rs(r.payment_not_in_books_amount || 0), `${r.payment_not_in_books || 0} payments`],
+    ["Total udhaar", rs(c.outstanding || 0), `${rs(c.overdue || 0)} overdue`],
+    ["Customers by grade", `A ${c.grades?.A ?? 0} · B ${c.grades?.B ?? 0}`, `C ${c.grades?.C ?? 0} · D ${c.grades?.D ?? 0} · ${c.broken_promises || 0} broken promises`],
+  ].map(([k, v, s]) => `<div class="kpi"><small>${esc(k)}</small><b>${esc(v)}</b><span>${esc(s)}</span></div>`).join("");
+  renderInsights();
+}
+const proofs = (ps) => (ps || []).map((p) => `<div class="proof">${esc(p.raw)}<br><i>${esc(p.cite)}</i></div>`).join("");
+function renderInsights() {
+  if (!INS || INS.empty) return;
+  if (INSK === "credit") return renderCredit();
+  const list = INS.findings[INSK] || [];
+  const action = { leakage: [["bill", "Bill banao"], ["ignore", "Ignore"]], payment_not_in_books: [["receipt", "Receipt banao"], ["ignore", "Ignore"]],
+    mismatch: [["keep_books", "Books sahi hain"], ["use_other", "Chat sahi hai"], ["ignore", "Ignore"]] }[INSK];
+  $("#inslist").innerHTML = (list.length ? `<p class="muted small">Showing ${list.length} (largest first in the books order). Creating a bill or receipt puts it in Daily Sync for your approval before anything is written to the ERP.</p>` : `<p class="muted">Nothing found.</p>`) +
+    list.map((f) => `<div class="find"><div class="planhead"><b>${esc(f.party)}</b><span class="amt">${f.kind === "mismatch" ? `books ${rs(f.book_total)} vs ${esc(f.other_source)} ${rs(f.other_total)}` : rs(f.amount)}</span></div>
+      <p>${esc(f.summary)}</p>${f.diffs ? `<p class="small">${f.diffs.map((d) => `<span class="chip">${esc(d.text)}</span>`).join(" ")}</p>` : ""}
+      <details><summary class="small">Proof (${(f.proofs || []).length})</summary>${proofs(f.proofs)}</details>
+      <div class="row">${f.decision_by_owner ? `<span class="tag good">decided: ${esc(f.decision_by_owner.decision)}${f.decision_by_owner.proposal ? " → waiting in Daily Sync" : ""}</span>` :
+        action.map(([d, l], i) => `<button class="${i ? "ghost" : "primary"} small" data-f="${f.id}" data-d="${d}">${esc(l)}</button>`).join("")}</div></div>`).join("");
+  $$("#inslist button[data-f]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try { await api("POST", `/api/findings/${b.dataset.f}/decide`, { decision: b.dataset.d }); await loadInsights(); } catch (err) { alert(err.message); b.disabled = false; }
+  }));
+}
+function renderCredit() {
+  const rows = INS.credit || [];
+  $("#inslist").innerHTML = `<p class="muted small">Score 0–100 computed in code from days-to-pay, overdue amount, promises kept or broken and credit-limit use. Click a row to see why. Showing the ${rows.length} customers with the most overdue.</p>
+    <table class="tbl"><tr><th>Customer</th><th>Grade</th><th>Score</th><th>Udhaar</th><th>Overdue</th><th>Avg days to pay</th><th>Promises kept / broken</th></tr>
+    ${rows.map((c, i) => `<tr class="crow" data-i="${i}" style="cursor:pointer"><td>${esc(c.party)}<br><span class="muted small">${esc(c.area || "")}</span></td>
+      <td><span class="grade ${c.grade}">${c.grade}</span></td><td>${c.score}</td><td class="amt">${rs(c.outstanding)}</td><td class="amt">${rs(c.overdue)}${c.oldest_overdue_days ? `<br><span class="muted small">${c.oldest_overdue_days} din</span>` : ""}</td>
+      <td>${c.avg_days_to_pay ?? "–"}</td><td>${c.promises.kept} / ${c.promises.broken}</td></tr>
+      <tr class="hidden" id="why${i}"><td colspan="7"><ul class="small">${c.reasons.map((r) => `<li><b>${r.points > 0 ? "+" : ""}${r.points}</b> ${esc(r.text)}</li>`).join("")}</ul>
+      ${c.promise_log.map((p) => `<div class="proof">${esc(p.status)} · said ${esc(p.said_on)}, due ${esc(p.due)}: ${esc(p.raw)}</div>`).join("")}</td></tr>`).join("")}</table>`;
+  $$("#inslist .crow").forEach((r) => (r.onclick = () => $("#why" + r.dataset.i).classList.toggle("hidden")));
+}
+
+// ---------- udhaar recovery + morning report ----------
+$("#mkdrafts").onclick = async () => {
+  $("#mkdrafts").disabled = true;
+  try { const d = await api("POST", "/api/recovery/drafts"); if (!d.drafts.length) alert("No new drafts: every overdue customer already has a recent reminder."); }
+  catch (err) { alert(err.message); }
+  $("#mkdrafts").disabled = false; loadRecovery();
+};
+async function loadRecovery() {
+  const { items, outbox } = await api("GET", "/api/recovery");
+  const open = items.filter((r) => r.status === "draft"), sent = items.filter((r) => r.status === "sent");
+  $("#drafts").innerHTML = (open.length ? "" : `<p class="muted">No drafts waiting. Press "Draft reminders".</p>`) + open.map((r) => `
+    <div class="find"><div class="planhead"><b>${esc(r.party)}</b><span><span class="grade ${r.grade || ""}">${esc(r.grade || "")}</span> <span class="tag ${r.kind === "followup" ? "warn" : ""}">${r.kind === "followup" ? "follow-up: promise missed" : "reminder"}</span></span></div>
+      <p class="small muted">Udhaar ${rs(r.outstanding)} · overdue ${rs(r.overdue)} · ${esc((r.why || []).join(" · "))}</p>
+      <textarea id="t${r.id}">${esc(r.text)}</textarea>
+      <div class="row"><button class="primary small" data-r="${r.id}" data-d="approve">Approve &amp; send</button><button class="ghost small" data-r="${r.id}" data-d="reject">Reject</button></div></div>`).join("") +
+    (sent.length ? `<h3>Sent: waiting for a reply</h3>` + sent.slice(0, 15).map((r) => `<div class="find"><b>${esc(r.party)}</b> <span class="muted small">${esc(r.sent_at)}</span>
+      ${r.reply ? `<p class="small">Reply: “${esc(r.reply.text)}”</p>${r.reply_promise ? `<p><span class="tag ${r.reply_promise.status === "broken" ? "warn" : "good"}">promise ${esc(r.reply_promise.status)}</span> due ${esc(r.reply_promise.due)}${r.reply_promise.amount ? " · " + rs(r.reply_promise.amount) : ""}</p>` : `<p class="small muted">No promise found in the reply.</p>`}` :
+      `<form class="replyf" data-r="${r.id}"><input placeholder="Customer reply (demo), e.g. Jumma ko 20000 de dunga"><button class="ghost small">Add reply</button></form>`}</div>`).join("") : "");
+  $$("#drafts button[data-r]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try { await api("POST", `/api/recovery/${b.dataset.r}/decide`, { decision: b.dataset.d, text: $("#t" + b.dataset.r).value }); } catch (err) { alert(err.message); }
+    loadRecovery();
+  }));
+  $$("#drafts .replyf").forEach((f) => (f.onsubmit = async (e) => {
+    e.preventDefault(); const t = $("input", f).value.trim(); if (!t) return;
+    try { await api("POST", `/api/recovery/${f.dataset.r}/reply`, { text: t }); } catch (err) { alert(err.message); }
+    loadRecovery();
+  }));
+  $("#outbox").innerHTML = outbox.length ? outbox.slice(0, 12).map((m) => `<div class="prop done"><span class="tag">${esc(m.kind === "morning_report" ? "report → owner" : "to " + (m.to?.name || ""))}</span>
+    <span class="muted small">${esc(m.at)} · ${esc(m.status)}</span><div class="small" style="white-space:pre-wrap">${esc(m.text.slice(0, 400))}</div></div>`).join("") : `<p class="muted small">Nothing sent yet.</p>`;
+}
+$("#reppreview").onclick = async () => { try { $("#report").textContent = (await api("GET", "/api/report/morning")).text; } catch (err) { $("#report").textContent = err.message; } };
+$("#repsend").onclick = async () => { try { const d = await api("POST", "/api/report/morning/send"); $("#report").textContent = d.report.text; loadRecovery(); } catch (err) { alert(err.message); } };
 
 // ---------- erps / audit ----------
 function renderErps() {

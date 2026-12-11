@@ -77,6 +77,20 @@ A judge edits a messy Excel / chat (adds typos, duplicates, missing values) → 
 6. **One data, many ERPs / no vendor lock-in:** the same canonical data can be pushed to another supported ERP.
 7. **Stretch: "Apna ERP bolo":** owner describes the business in Urdu → Zariya AI creates custom fields/workflow in Odoo/ERPNext.
 
+### Scope v2 (approved by Yaseen, 2026-12-11 ~16:30 PKT)
+Build these in this order. Every number in them is computed in code. Every outbound message needs owner approval.
+1. **Scale: 500 → 5000 clients per shop.** The demo uses a fictional distributor with a clients sheet, an orders/sales sheet and **one WhatsApp chat export per client** (a zip, the way WhatsApp exports). Ingest must stay fast: rules first, then the LLM only on messages the rules cannot read (bounded and in parallel). Entity resolution uses blocking (phone, phonetic key), not O(n²). ERP writes are **batched and resumable** (chunks that loop in Step Functions). The approval screen shows a summary, not 5000 rows. Migration follows the **cut-over** practice: master data + opening udhaar + stock + the open period's documents.
+2. **Three sources, one truth (reconciliation).** The same sale can appear in the sheet, the chat and a parchi. Match them (party + item + date window), keep one record, and attach every proof.
+   - **Leakage Finder:** goods delivered or money received in WhatsApp with **no record in the books** → "Rs X unbilled", with the chat line as proof.
+   - **Galti Pakar:** the same transaction with different numbers in different sources (chat 5 ctn vs sheet 4 ctn) → shown side by side with every proof; the owner decides.
+3. **Credit score per customer** (deterministic, explained): days to pay, overdue amount, promises kept or broken.
+4. **Udhaar Recovery Agent:** overdue list → polite Roman Urdu reminder drafts → **owner approves each** → sent through a channel abstraction (in-app WhatsApp outbox now, real WhatsApp later) → customer promises ("Friday ko dunga") are tracked → a follow-up draft when a promise is missed. All audited.
+5. **Subah ki report:** an 8:00 PKT owner briefing (yesterday's sales, cash in, top udhaar, promises due today, leakage). EventBridge Scheduler triggers it, plus a "preview now" button.
+6. **Judge access:** a "Demo shuru karein" button on the home page (no key). It issues a short-lived session for the demo tenant. Rate limited, the demo tenant's app state auto-resets daily, and ERP writes still need approval.
+7. **Hosting on AWS Amplify Hosting** (not our own CloudFront distribution); `/api/*` is proxied to API Gateway, so no CORS is needed.
+8. **Deferred (Yaseen will decide later):** real WhatsApp (AWS End User Messaging Social, Pakistani number first) and further features.
+9. **Tenant scale (500 → 5000 SMBs):** documented architecture plan (per-tenant isolation, queues, ERP host per tenant cluster, cost per tenant). Do not build multi-tenant onboarding now.
+
 ### Business model (for README/pitch)
 B2B SaaS: per-business monthly subscription for sync + one-time migration fee; partner channel with ERP resellers/implementers in Pakistan. Free migration preview ("data health score") as the hook.
 
@@ -107,7 +121,7 @@ ERP Adapter Layer (one interface, one adapter + Skill Pack per ERP)
 ```
 - **Canonical data model** in the middle: every source is parsed into canonical entities (Party, Item, StockLevel, SalesDoc, PurchaseDoc, Receivable, Payment) with provenance (source + location + confidence). Each ERP adapter maps canonical → native. This is what makes "many ERPs" possible.
 - **Language:** Python 3.12 for Lambdas and adapters (good libraries for Excel parsing and ERP APIs). Keep a clean package layout so adapters are testable locally.
-- **UI:** keep it simple — a minimal static web page (HTML/JS or a tiny React build) on S3 + CloudFront: upload/migrate screen, WhatsApp-style chat screen, approvals screen, live agent-trace panel, side-by-side ERP result links. **No UI polish until integrations work.**
+- **UI:** keep it simple — a minimal static web page (HTML/JS or a tiny React build) on AWS Amplify Hosting (Scope v2; was S3 + CloudFront): upload/migrate screen, WhatsApp-style chat screen, approvals screen, live agent-trace panel, side-by-side ERP result links. **No UI polish until integrations work.**
 - **Model IDs are never hardcoded.** Discover them with `aws bedrock list-foundation-models` / `list-inference-profiles` in the chosen region; store in config. Use a strong model for extraction/agents/vision and a cheap fast model for simple classification.
 - **Numbers come from code, not the LLM.** Totals, conversions, matching scores, data-health scores are computed deterministically; the LLM extracts, maps and explains.
 
@@ -117,7 +131,7 @@ ERP Adapter Layer (one interface, one adapter + Skill Pack per ERP)
 - Some SaaS ERP sandboxes may not be obtainable in time (see tiers).
 
 ### Terraform
-- All AWS infra in `/infra/terraform` with modules: `network`, `storage` (S3+KMS), `data` (DynamoDB), `compute_erp` (EC2 for Odoo+ERPNext via user_data/docker compose), `api` (API Gateway + Lambdas), `workflow` (Step Functions), `ai` (Bedrock Guardrail, IAM for Bedrock), `security` (Secrets Manager, KMS, CloudTrail), `web` (S3 + CloudFront), `observability` (CloudWatch logs, alarms, budget alarm).
+- All AWS infra in `/infra/terraform` with modules: `network`, `storage` (S3+KMS), `data` (DynamoDB), `compute_erp` (EC2 for Odoo+ERPNext via user_data/docker compose), `api` (API Gateway + Lambdas), `workflow` (Step Functions), `ai` (Bedrock Guardrail, IAM for Bedrock), `security` (Secrets Manager, KMS, CloudTrail), `web` (Amplify Hosting; was S3 + CloudFront), `observability` (CloudWatch logs and alarms; no budget alarm, by owner decision).
 - Remote state in S3 with locking. `terraform fmt`, `validate`, and a `plan` review with Yaseen **before every `apply`**.
 - Tag everything: `project=unseen`, `env=hackathon`, `owner=yaseen`.
 - **Cost guardrail:** create an AWS Budget alarm early. Ask Yaseen before creating anything that costs more than a few dollars per day (e.g. large EC2, NAT Gateway — prefer a NAT-free design for the hackathon and document the trade-off).

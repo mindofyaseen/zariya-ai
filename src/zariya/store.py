@@ -66,6 +66,42 @@ class Store:
                            ScanIndexForward=not newest_first, Limit=limit)
         return [json.loads(i["data"]) for i in r.get("Items", [])]
 
+    def keys(self, tenant: str, prefix: str, limit: int = 1000) -> list[str]:
+        _check(tenant)
+        if self.local:
+            d = self.local / tenant / "rec"
+            pre = prefix.replace("#", "__")
+            return [f.stem.replace("__", "#") for f in d.glob("*.json") if f.name.startswith(pre)][:limit] if d.exists() else []
+        from boto3.dynamodb.conditions import Key
+        out, kw = [], {"KeyConditionExpression": Key("pk").eq(f"T#{tenant}") & Key("sk").begins_with(prefix),
+                       "ProjectionExpression": "sk"}
+        while len(out) < limit:
+            r = self.ddb.query(**kw)
+            out += [i["sk"] for i in r.get("Items", [])]
+            if "LastEvaluatedKey" not in r:
+                break
+            kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+        return out[:limit]
+
+    def delete(self, tenant: str, sk: str) -> None:
+        _check(tenant)
+        if self.local:
+            p = self.local / tenant / "rec" / (sk.replace("#", "__") + ".json")
+            p.unlink(missing_ok=True)
+            return
+        self.ddb.delete_item(Key={"pk": f"T#{tenant}", "sk": sk})
+
+    def incr(self, tenant: str, sk: str, ttl_seconds: int) -> int:
+        """Atomic counter (rate limits). DynamoDB TTL removes the row after ttl_seconds."""
+        _check(tenant)
+        if self.local:
+            cur = (self.get(tenant, sk) or {}).get("n", 0) + 1
+            self.put(tenant, sk, {"n": cur})
+            return cur
+        r = self.ddb.update_item(Key={"pk": f"T#{tenant}", "sk": sk}, UpdateExpression="ADD n :one SET expires = if_not_exists(expires, :exp)",
+                                 ExpressionAttributeValues={":one": 1, ":exp": int(time.time()) + ttl_seconds}, ReturnValues="UPDATED_NEW")
+        return int(r["Attributes"]["n"])
+
     # ------------------------------------------------------------------ blobs
     def put_blob(self, tenant: str, key: str, data: bytes | dict) -> str:
         _check(tenant)

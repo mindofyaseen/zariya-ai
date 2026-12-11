@@ -123,7 +123,7 @@ def events_to_dataset(events: list[dict], line_lookup: dict[int, tuple[str, str]
                       ds: Dataset | None = None, default_date: str = "2026-12-01") -> Dataset:
     """line_lookup: line_no -> (date_iso, raw_text). Builds canonical docs with provenance."""
     ds = ds or Dataset()
-    res = Resolver(ds)
+    res = Resolver.for_ds(ds)
     events = _drop_double_payments(events)
     for e in events:
         n = int(e.get("source_line", 0))

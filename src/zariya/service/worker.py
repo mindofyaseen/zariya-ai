@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 from .. import config
-from ..migration import build_plan, execute, xray_report
+from ..migration import apply_cutover, build_plan, default_cutover, execute, unique_ids, xray_report
 from ..store import default_store
 from .common import adapter, ingest, jlog, load_links, load_master, merge_master, save_links, save_master
 
@@ -30,21 +30,82 @@ def _save(tenant, job):
     _store().put(tenant, f"JOB#{job['id']}", job)
 
 
+def _small(stats: dict) -> dict:
+    return {k: v for k, v in stats.items() if isinstance(v, (int, float, dict))}
+
+
+def _merge_results(prev: dict | None, res: dict) -> dict:
+    """Accumulate chunk results; keep the file bounded (errors in full, ok rows capped)."""
+    rows = (prev or {}).get("results", []) + res["results"]
+    errors = (prev or {}).get("errors", []) + res["errors"]
+    summ = {k: (prev or {}).get("summary", {}).get(k, 0) + res["summary"][k] for k in ("ok", "errors", "skipped")}
+    return {"erp": res["erp"], "results": rows[-3000:], "errors": errors[-1000:], "summary": summ, "done": res["done"]}
+
+
+def insights(ds) -> dict:
+    from .. import credit
+    scores = credit.score_customers(ds)
+    findings = ds.findings
+    daily: dict[str, dict] = {}
+    for s in ds.sales:
+        if "only_in_" not in " ".join(s.flags):
+            d = daily.setdefault(s.date, {"sales": 0.0, "cash_in": 0.0, "invoices": 0})
+            d["sales"] += s.total; d["cash_in"] += s.paid or 0; d["invoices"] += 1
+    for p in ds.payments:
+        if p.direction == "in" and "only_in_" not in " ".join(p.flags):
+            daily.setdefault(p.date, {"sales": 0.0, "cash_in": 0.0, "invoices": 0})["cash_in"] += p.amount
+    daily = {k: {kk: round(vv, 2) for kk, vv in v.items()} for k, v in sorted(daily.items())[-60:]}
+    return {"as_of": credit.as_of_date(ds), "findings": findings, "credit": scores, "daily": daily,
+            "summary": {"credit": credit.summary(scores), "reconcile": ds.stats.get("reconcile", {}),
+                        "findings": {k: sum(1 for f in findings if f["kind"] == k) for k in
+                                     ("leakage", "mismatch", "payment_not_in_books")}}}
+
+
 def handler(event, context=None):
     action, tenant = event["action"], event["tenant"]
     st = _store()
     jlog("worker.start", action=action, tenant=tenant, job=event.get("job_id"))
 
+    if action == "morning_report":  # EventBridge Scheduler, 08:00 Asia/Karachi
+        from .. import briefing
+        ins = st.get_blob(tenant, "insights/latest.json")
+        rep = briefing.build(st, tenant, ins, (config.OWN_BUSINESS_NAMES or ["Al-Noor Traders"])[0])
+        return {"sent": briefing.send(st, tenant, rep)["id"], "date": rep["date"]}
+
+    if action == "demo_reset":  # EventBridge Scheduler, daily: clears the judges' app state, keeps ERP data + audit
+        if tenant != config.DEMO_TENANT:
+            raise PermissionError("demo_reset only runs on the demo tenant")
+        n = 0
+        for prefix in ("RECOVERY#", "OUTBOX#", "FINDING#", "REPORT#"):
+            for sk in st.keys(tenant, prefix, limit=5000):
+                st.delete(tenant, sk); n += 1
+        for p in st.query(tenant, "PROPOSAL#", limit=2000):
+            if p.get("status") == "pending":
+                p["status"] = "expired"; st.put(tenant, f"PROPOSAL#{p['id']}", p); n += 1
+        st.audit(tenant, "scheduler", "demo.reset", {"items": n})
+        return {"reset": n}
+
     if action == "parse":
         job = _job(tenant, event["job_id"])
         ds, reports = ingest(st, tenant, job["files"], use_llm=job.get("use_llm", True))
+        # insights use the full history (before cut-over): credit score, findings, payment promises
+        ins = insights(ds)
+        st.put_blob(tenant, f"jobs/{job['id']}/insights.json", ins)
+        st.put_blob(tenant, "insights/latest.json", ins | {"job": job["id"]})
+        cut = apply_cutover(ds, job.get("cutover") or default_cutover(ds)) if job.get("cutover", "auto") else None
+        if cut:
+            held = cut.pop("held", None)
+            st.put_blob(tenant, f"jobs/{job['id']}/held.json", held)
+            st.put_blob(tenant, "insights/held.json", held)
+        unique_ids(ds)
         st.put_blob(tenant, f"jobs/{job['id']}/dataset.json", ds.to_dict())
-        plan = build_plan(ds, job["erps"])
+        plan = build_plan(ds, job["erps"], cut)
         st.put_blob(tenant, f"jobs/{job['id']}/plan.json", plan)
         xr = xray_report(ds)
         job.update(status="planned", files_report=reports, plan_hash=plan["hash"], plan_counts=plan["counts"],
                    health_before=plan["health_before"], health_after=plan["health_after"], xray_total=xr["total"],
-                   warnings=ds.warnings[:50])
+                   warnings=ds.warnings[:50], cutover=cut, plan_amounts=plan["amounts"], stats=_small(ds.stats),
+                   insights_summary=ins["summary"])
         st.put_blob(tenant, f"jobs/{job['id']}/xray.json", xr)
         _save(tenant, job)
         return {"tenant": tenant, "job_id": job["id"], "erps": job["erps"], "plan_hash": plan["hash"]}
@@ -62,21 +123,41 @@ def handler(event, context=None):
         from ..canonical import Dataset
         ds = Dataset.from_dict(st.get_blob(tenant, f"jobs/{job['id']}/dataset.json"))
         erp = event["erp"]
-        a = adapter(tenant, erp)
-        progress = {"n": 0}
+        progress = {"n": int(event.get("done_ops", 0))}
+        # time-boxed chunk: stop well before the Lambda timeout; Step Functions loops until done
+        remaining = context.get_remaining_time_in_millis() / 1000 if context else 600
+        deadline = time.time() + max(30, remaining - 120)
 
-        def on_progress(row):
-            progress["n"] += 1
-            if progress["n"] % 5 == 0:
-                j = _job(tenant, job["id"])
-                j.setdefault("progress", {})[erp] = progress["n"]
-                _save(tenant, j)
+        import threading
+        plock = threading.Lock()
 
-        res = execute(ds, a, on_progress=on_progress, existing_links=load_links(st, tenant, erp))
+        def on_progress(row):  # called from writer threads: count under a lock, one writer saves at a time
+            with plock:
+                progress["n"] += 1
+                if progress["n"] % 25:
+                    return
+                try:
+                    j = _job(tenant, job["id"])
+                    j.setdefault("progress", {})[erp] = progress["n"]
+                    _save(tenant, j)
+                except Exception:  # progress is cosmetic; never fail a write because of it
+                    pass
+
+        res = execute(ds, lambda: adapter(tenant, erp), on_progress=on_progress, existing_links=load_links(st, tenant, erp),
+                      threads=config.ERP_WRITE_THREADS, deadline=deadline,
+                      checkpoint=lambda links: save_links(st, tenant, erp, links), checkpoint_every=200)
         save_links(st, tenant, erp, res["links"])
-        st.put_blob(tenant, f"jobs/{job['id']}/result_{erp}.json", {k: res[k] for k in ("erp", "results", "errors", "summary")})
-        st.audit(tenant, "migration-engine", "migration.erp_write", {"job": job["id"], "erp": erp, "plan_hash": job["plan_hash"], **res["summary"]})
-        return {"erp": erp, **res["summary"]}
+        prev = st.get_blob(tenant, f"jobs/{job['id']}/result_{erp}.json") if event.get("chunk") else None
+        merged = _merge_results(prev, res)
+        st.put_blob(tenant, f"jobs/{job['id']}/result_{erp}.json", merged)
+        chunk = int(event.get("chunk", 0)) + 1
+        st.audit(tenant, "migration-engine", "migration.erp_write",
+                 {"job": job["id"], "erp": erp, "plan_hash": job["plan_hash"], "chunk": chunk, "done": res["done"], **res["summary"]})
+        j = _job(tenant, job["id"])
+        j.setdefault("progress", {})[erp] = progress["n"]
+        _save(tenant, j)
+        return {"tenant": tenant, "job_id": job["id"], "erp": erp, "done": res["done"], "chunk": chunk,
+                "done_ops": progress["n"], **merged["summary"]}
 
     if action == "finalize":
         job = _job(tenant, event["job_id"])

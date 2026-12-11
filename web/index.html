@@ -17,6 +17,8 @@
     <button data-tab="migrate" class="on">1 · Migrate</button>
     <button data-tab="sync">2 · Daily Sync</button>
     <button data-tab="ask">3 · Ask</button>
+    <button data-tab="insights">Leakage &amp; Credit</button>
+    <button data-tab="recovery">Udhaar Recovery</button>
     <button data-tab="erps">ERPs</button>
     <button data-tab="audit">Audit</button>
   </nav>
@@ -28,10 +30,13 @@
 <!-- KEY -->
 <section id="login" class="card narrow hidden">
   <picture><source srcset="assets/logo-dark.png" media="(prefers-color-scheme: dark)"><img class="hero-logo" src="assets/logo.png" alt="Zariya AI"></picture>
-  <h2>Access key</h2>
-  <p class="muted">Enter the demo access key you were given. It decides which business (tenant) you see.</p>
-  <form id="keyform"><input id="keyinput" type="password" autocomplete="off" placeholder="access key" required><button class="primary">Open</button></form>
+  <h2>WhatsApp aur Excel se ERP tak</h2>
+  <p class="muted">Try Zariya AI with a fictional distributor (Al-Noor Traders, Karachi). No sign-up. The session lasts 2 hours. Every ERP write and every message still needs your approval.</p>
+  <button id="demostart" class="primary" style="width:100%;padding:12px;font-size:16px">Demo shuru karein</button>
   <p id="keyerr" class="err"></p>
+  <details><summary class="small muted">I have an access key</summary>
+  <form id="keyform"><input id="keyinput" type="password" autocomplete="off" placeholder="access key" required><button>Open</button></form></details>
+  <p class="small muted">SAMPLE DATA: fictional people and businesses.</p>
 </section>
 
 <!-- MIGRATE -->
@@ -40,10 +45,13 @@
     <div class="card">
       <h2>Purana data laayen</h2>
       <p class="muted">Excel/CSV books, a WhatsApp chat export (.txt) or a photo of a handwritten parchi. Zariya reads it, cleans it and shows you the plan. <b>Nothing is written to any ERP until you approve.</b></p>
-      <div class="drop" id="drop"><input type="file" id="files" multiple accept=".xlsx,.xlsm,.csv,.txt,.png,.jpg,.jpeg,.webp"><span>Drop files here or click to choose</span></div>
+      <div class="drop" id="drop"><input type="file" id="files" multiple accept=".xlsx,.xlsm,.csv,.txt,.zip,.png,.jpg,.jpeg,.webp"><span>Drop files here or click to choose</span></div>
       <ul id="filelist" class="files"></ul>
       <div class="row">
-        <button id="usesample" class="ghost">Use sample data (Al-Noor Traders)</button>
+        <span class="muted small">Sample data (Al-Noor Traders):</span>
+        <button class="ghost small usesample" data-set="small">Small (chat + sheet + parchi)</button>
+        <button class="ghost small usesample" data-set="500">500 clients</button>
+        <button class="ghost small usesample" data-set="5000">5,000 clients</button>
       </div>
       <div class="erppick" id="erppick"></div>
       <button id="startjob" class="primary" disabled>Analyse</button>
@@ -59,7 +67,8 @@
   <div class="card hidden" id="plancard">
     <div class="planhead"><h2>Migration plan</h2><span id="planhash" class="mono muted"></span></div>
     <div id="plancounts" class="chips"></div>
-    <details><summary>See every step (<span id="opcount"></span>)</summary><table id="ops" class="tbl"></table></details>
+    <div id="plancut" class="small"></div>
+    <details><summary>See the steps (<span id="opcount"></span>)</summary><table id="ops" class="tbl"></table></details>
     <div class="approve">
       <p><b>Approval required.</b> Zariya will create these records in <span id="planerps"></span>. Approval is tied to this exact plan (hash) and is written to the audit log.</p>
       <button id="approve" class="primary">Approve &amp; migrate</button>
@@ -104,6 +113,43 @@
     <form id="askform" class="askform"><input id="q" placeholder="sab se zyada udhaar kis ka hai?" autocomplete="off"><button class="primary">Ask</button></form>
     <div class="quick" id="askquick"></div>
     <div id="answer"></div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section id="tab-insights" class="tab hidden">
+  <div class="card">
+    <div class="planhead"><h2>Teen sources, ek sach</h2><span class="muted small" id="insasof"></span></div>
+    <p class="muted">Zariya compares the books (Excel) with every WhatsApp chat and parchi. Each finding shows its proof. <b>The books stay as they are until you decide.</b></p>
+    <div id="insempty" class="muted hidden">Run a migration first (Migrate tab), then come back.</div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="card">
+    <nav class="subtabs" id="instabs">
+      <button data-k="leakage" class="on">Leakage Finder</button>
+      <button data-k="mismatch">Galti Pakar</button>
+      <button data-k="payment_not_in_books">Payment not in books</button>
+      <button data-k="credit">Credit score</button>
+    </nav>
+    <div id="inslist"></div>
+  </div>
+</section>
+
+<!-- RECOVERY -->
+<section id="tab-recovery" class="tab hidden">
+  <div class="grid2">
+    <div class="card">
+      <div class="planhead"><h2>Udhaar Recovery Agent</h2><button id="mkdrafts" class="primary small">Draft reminders</button></div>
+      <p class="muted">Polite Roman Urdu reminders for overdue customers and broken promises. <b>Nothing is sent until you approve each one.</b> Messages go to the in-app WhatsApp outbox (simulated; real WhatsApp is on the roadmap).</p>
+      <div id="drafts"></div>
+    </div>
+    <div class="card">
+      <div class="planhead"><h2>Subah ki report</h2><span><button id="reppreview" class="ghost small">Preview now</button> <button id="repsend" class="ghost small">Send to my WhatsApp</button></span></div>
+      <p class="muted small">Sent every day at 8:00 (Pakistan time) by Amazon EventBridge Scheduler. Every number is computed from your data.</p>
+      <pre id="report" class="report muted">Press "Preview now".</pre>
+      <h3>Outbox <span class="tag">WhatsApp, simulated</span></h3>
+      <div id="outbox"></div>
+    </div>
   </div>
 </section>
 

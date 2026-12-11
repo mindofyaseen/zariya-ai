@@ -1,0 +1,2717 @@
+{
+ "label": "SAMPLE DATA - fictional people and businesses (Zariya AI demo)",
+ "clients": 500,
+ "duplicates": [
+  {
+   "of": "Majid Unar Cash & Carry",
+   "as": "majid unar cash & carry",
+   "by": "phone"
+  },
+  {
+   "of": "Javed Khan & Sons",
+   "as": "Javed bhai Khan",
+   "by": "phone"
+  },
+  {
+   "of": "Fazal Lodhi Wholesale",
+   "as": "Fazal Lodhi Wholesale",
+   "by": "phone"
+  },
+  {
+   "of": "Fazal Ansari Mart",
+   "as": "fazal ansari mart",
+   "by": "phone"
+  },
+  {
+   "of": "Saleem Qureshi Provision Store",
+   "as": "Saleem Qureshi Provision Str",
+   "by": "phone"
+  },
+  {
+   "of": "Tariq Talpur Medical & General",
+   "as": "tariq talpur medical & general",
+   "by": "phone"
+  },
+  {
+   "of": "Taufeeq Naqvi Departmental Store",
+   "as": "Taufeeq Naqvi Departmental Str",
+   "by": "phone"
+  },
+  {
+   "of": "Rizwan Tareen Provision Store",
+   "as": "Rizwan bhai Tareen",
+   "by": "phone"
+  },
+  {
+   "of": "Babar Bukhari Super Store",
+   "as": "Babar bhai Bukhari",
+   "by": "phone"
+  },
+  {
+   "of": "Jalal Kakar Wholesale",
+   "as": "Jalal bhai Kakar",
+   "by": "phone"
+  },
+  {
+   "of": "Raees Ansari Super Store",
+   "as": "Raees Ansari",
+   "by": "name"
+  },
+  {
+   "of": "Waseem Malik Super Store",
+   "as": "Waseem Malik",
+   "by": "name"
+  },
+  {
+   "of": "Faisal Rizvi Super Store",
+   "as": "Faisal Rizvi",
+   "by": "name"
+  },
+  {
+   "of": "Karim Marri Traders",
+   "as": "Karim Marri",
+   "by": "name"
+  },
+  {
+   "of": "Noman Sheikh & Sons",
+   "as": "Noman Sheikh",
+   "by": "name"
+  }
+ ],
+ "leakage": [
+  {
+   "client": "Arif Lashari Cash & Carry",
+   "date": "2026-11-30",
+   "amount": 6600
+  },
+  {
+   "client": "Jawad Paracha Store",
+   "date": "2026-11-25",
+   "amount": 12600
+  },
+  {
+   "client": "Kamran Butt Medical & General",
+   "date": "2026-11-12",
+   "amount": 23250
+  },
+  {
+   "client": "Irfan Kakar General Store",
+   "date": "2026-11-13",
+   "amount": 12200
+  },
+  {
+   "client": "Sohail Noorani Provision Store",
+   "date": "2026-11-01",
+   "amount": 32020
+  },
+  {
+   "client": "Shakeel Gilani Departmental Store",
+   "date": "2026-11-25",
+   "amount": 7800
+  },
+  {
+   "client": "Javed Khan & Sons",
+   "date": "2026-11-16",
+   "amount": 22560
+  },
+  {
+   "client": "Zubair Jatoi General Store",
+   "date": "2026-12-06",
+   "amount": 7920
+  },
+  {
+   "client": "Waqar Rajput Medical & General",
+   "date": "2026-11-05",
+   "amount": 14350
+  },
+  {
+   "client": "Aamir Panhwar & Sons",
+   "date": "2026-11-27",
+   "amount": 6600
+  },
+  {
+   "client": "Munir Noorani Departmental Store",
+   "date": "2026-11-01",
+   "amount": 12200
+  },
+  {
+   "client": "Pervaiz Kakar Super Store",
+   "date": "2026-11-04",
+   "amount": 2900
+  },
+  {
+   "client": "Ehsan Rana Cash & Carry",
+   "date": "2026-11-08",
+   "amount": 4560
+  },
+  {
+   "client": "Bashir Afridi Provision Store",
+   "date": "2026-11-02",
+   "amount": 1080
+  },
+  {
+   "client": "Karim Sheikh Mart",
+   "date": "2026-12-06",
+   "amount": 16250
+  },
+  {
+   "client": "Zahid Yazdani Departmental Store",
+   "date": "2026-11-04",
+   "amount": 46260
+  },
+  {
+   "client": "Ijaz Kiyani Departmental Store",
+   "date": "2026-11-27",
+   "amount": 22260
+  },
+  {
+   "client": "Rafiq Gabol Super Store",
+   "date": "2026-11-09",
+   "amount": 5940
+  },
+  {
+   "client": "Zubair Tareen Super Store",
+   "date": "2026-12-08",
+   "amount": 10140
+  },
+  {
+   "client": "Qasim Rajput General Store",
+   "date": "2026-11-28",
+   "amount": 5760
+  },
+  {
+   "client": "Jawad Lashari Wholesale",
+   "date": "2026-11-15",
+   "amount": 32400
+  },
+  {
+   "client": "Liaquat Dahri Departmental Store",
+   "date": "2026-11-14",
+   "amount": 14820
+  },
+  {
+   "client": "Qasim Chishti Wholesale",
+   "date": "2026-12-09",
+   "amount": 18300
+  },
+  {
+   "client": "Salman Panhwar Cash & Carry",
+   "date": "2026-11-17",
+   "amount": 12480
+  },
+  {
+   "client": "Bashir Zaidi Departmental Store",
+   "date": "2026-11-20",
+   "amount": 18900
+  },
+  {
+   "client": "Usman Wazir General Store",
+   "date": "2026-11-16",
+   "amount": 3900
+  },
+  {
+   "client": "Imran Qureshi Cash & Carry",
+   "date": "2026-11-17",
+   "amount": 20700
+  },
+  {
+   "client": "Zahid Brohi & Sons",
+   "date": "2026-11-16",
+   "amount": 3960
+  },
+  {
+   "client": "Akram Usmani General Store",
+   "date": "2026-12-04",
+   "amount": 2160
+  },
+  {
+   "client": "Hassan Bhatti Departmental Store",
+   "date": "2026-11-28",
+   "amount": 7200
+  },
+  {
+   "client": "Liaquat Pirzada Provision Store",
+   "date": "2026-12-04",
+   "amount": 13020
+  },
+  {
+   "client": "Tanveer Noorani Medical & General",
+   "date": "2026-11-13",
+   "amount": 12600
+  },
+  {
+   "client": "Usman Rana Medical & General",
+   "date": "2026-12-06",
+   "amount": 7920
+  },
+  {
+   "client": "Imran Mirza Kiryana Store",
+   "date": "2026-11-03",
+   "amount": 6840
+  },
+  {
+   "client": "Kashif Zardari Cash & Carry",
+   "date": "2026-11-27",
+   "amount": 12950
+  },
+  {
+   "client": "Mushtaq Saeedi Traders",
+   "date": "2026-11-21",
+   "amount": 3900
+  },
+  {
+   "client": "Hanif Memon Medical & General",
+   "date": "2026-11-29",
+   "amount": 4680
+  },
+  {
+   "client": "Hassan Qureshi Cash & Carry",
+   "date": "2026-11-10",
+   "amount": 15600
+  },
+  {
+   "client": "Rafiq Arain Wholesale",
+   "date": "2026-11-07",
+   "amount": 4350
+  },
+  {
+   "client": "Sohail Ansari Medical & General",
+   "date": "2026-11-20",
+   "amount": 2300
+  },
+  {
+   "client": "Khalid Niazi Departmental Store",
+   "date": "2026-11-18",
+   "amount": 2160
+  },
+  {
+   "client": "Danish Mughal Departmental Store",
+   "date": "2026-11-04",
+   "amount": 2700
+  },
+  {
+   "client": "Ishtiaq Jafri General Store",
+   "date": "2026-11-06",
+   "amount": 7920
+  },
+  {
+   "client": "Talha Bukhari Store",
+   "date": "2026-11-21",
+   "amount": 7650
+  },
+  {
+   "client": "Arif Gilani Mart",
+   "date": "2026-11-28",
+   "amount": 1450
+  },
+  {
+   "client": "Junaid Tareen Super Store",
+   "date": "2026-12-09",
+   "amount": 7400
+  },
+  {
+   "client": "Aamir Arain Wholesale",
+   "date": "2026-11-01",
+   "amount": 11760
+  },
+  {
+   "client": "Nasir Jafri Departmental Store",
+   "date": "2026-11-03",
+   "amount": 5940
+  },
+  {
+   "client": "Khalid Chaudhry Cash & Carry",
+   "date": "2026-12-05",
+   "amount": 2550
+  },
+  {
+   "client": "Danish Niazi Provision Store",
+   "date": "2026-11-08",
+   "amount": 2160
+  },
+  {
+   "client": "Ishtiaq Tareen Mart",
+   "date": "2026-11-16",
+   "amount": 9960
+  },
+  {
+   "client": "Noman Usmani Cash & Carry",
+   "date": "2026-11-13",
+   "amount": 21800
+  },
+  {
+   "client": "Rizwan Sheikh Medical & General",
+   "date": "2026-11-29",
+   "amount": 30120
+  },
+  {
+   "client": "Shahid Gondal General Store",
+   "date": "2026-11-27",
+   "amount": 6950
+  },
+  {
+   "client": "Hamid Unar Departmental Store",
+   "date": "2026-12-08",
+   "amount": 23520
+  },
+  {
+   "client": "Bilal Siddiqui Provision Store",
+   "date": "2026-11-03",
+   "amount": 18900
+  },
+  {
+   "client": "Saleem Unar Departmental Store",
+   "date": "2026-11-16",
+   "amount": 7800
+  },
+  {
+   "client": "Rashid Chaudhry Medical & General",
+   "date": "2026-12-07",
+   "amount": 14300
+  },
+  {
+   "client": "Munir Siddiqui Kiryana Store",
+   "date": "2026-11-07",
+   "amount": 12900
+  },
+  {
+   "client": "Umair Gilani Traders",
+   "date": "2026-11-13",
+   "amount": 11880
+  },
+  {
+   "client": "Rizwan Tareen Provision Store",
+   "date": "2026-12-09",
+   "amount": 14830
+  },
+  {
+   "client": "Aamir Dogar & Sons",
+   "date": "2026-11-24",
+   "amount": 5760
+  },
+  {
+   "client": "Imran Farooqi Traders",
+   "date": "2026-11-03",
+   "amount": 13080
+  },
+  {
+   "client": "Bilal Tirmizi Mart",
+   "date": "2026-11-05",
+   "amount": 10800
+  },
+  {
+   "client": "Jamil Jatoi Provision Store",
+   "date": "2026-12-02",
+   "amount": 3730
+  },
+  {
+   "client": "Kamran Chishti Provision Store",
+   "date": "2026-11-19",
+   "amount": 2160
+  },
+  {
+   "client": "Usman Rind Store",
+   "date": "2026-12-04",
+   "amount": 10080
+  },
+  {
+   "client": "Asif Ghauri Provision Store",
+   "date": "2026-11-10",
+   "amount": 6900
+  },
+  {
+   "client": "Hamid Wazir Store",
+   "date": "2026-11-14",
+   "amount": 19720
+  },
+  {
+   "client": "Kashif Gondal General Store",
+   "date": "2026-11-25",
+   "amount": 20700
+  },
+  {
+   "client": "Akram Arain Wholesale",
+   "date": "2026-11-16",
+   "amount": 19000
+  },
+  {
+   "client": "Nabeel Wazir General Store",
+   "date": "2026-11-08",
+   "amount": 34380
+  },
+  {
+   "client": "Khalid Durrani & Sons",
+   "date": "2026-11-20",
+   "amount": 6120
+  },
+  {
+   "client": "Zeeshan Gondal Kiryana Store",
+   "date": "2026-11-29",
+   "amount": 7480
+  },
+  {
+   "client": "Rizwan Gilani Store",
+   "date": "2026-12-10",
+   "amount": 11640
+  },
+  {
+   "client": "Waqar Ansari Cash & Carry",
+   "date": "2026-11-15",
+   "amount": 2640
+  },
+  {
+   "client": "Liaquat Sheikh Kiryana Store",
+   "date": "2026-11-19",
+   "amount": 1080
+  },
+  {
+   "client": "Jamil Abbasi Wholesale",
+   "date": "2026-12-09",
+   "amount": 1080
+  },
+  {
+   "client": "Sohail Bukhari Store",
+   "date": "2026-11-19",
+   "amount": 5100
+  },
+  {
+   "client": "Hamid Memon Provision Store",
+   "date": "2026-12-10",
+   "amount": 19000
+  },
+  {
+   "client": "Nasir Channa Cash & Carry",
+   "date": "2026-11-22",
+   "amount": 20880
+  },
+  {
+   "client": "Shahid Kazmi Traders",
+   "date": "2026-11-04",
+   "amount": 5640
+  },
+  {
+   "client": "Ehsan Usmani Cash & Carry",
+   "date": "2026-11-24",
+   "amount": 12950
+  },
+  {
+   "client": "Noman Afridi General Store",
+   "date": "2026-11-11",
+   "amount": 12950
+  }
+ ],
+ "mismatch": [
+  {
+   "client": "Noman Lashari Mart",
+   "invoice": "INV-26-00004",
+   "date": "2026-12-07",
+   "field": "qty",
+   "item": "Chakki Atta 10kg"
+  },
+  {
+   "client": "Sohail Noorani Provision Store",
+   "invoice": "INV-26-00066",
+   "date": "2026-11-10",
+   "field": "qty",
+   "item": "Bonus Tristar 1kg"
+  },
+  {
+   "client": "Ehsan Jafri Store",
+   "invoice": "INV-26-00089",
+   "date": "2026-11-14",
+   "field": "rate",
+   "item": "Sugar 50kg"
+  },
+  {
+   "client": "Owais Jafri Store",
+   "invoice": "INV-26-00113",
+   "date": "2026-12-08",
+   "field": "qty",
+   "item": "Safeguard Soap 95g"
+  },
+  {
+   "client": "Asif Zaidi Departmental Store",
+   "invoice": "INV-26-00127",
+   "date": "2026-11-06",
+   "field": "rate",
+   "item": "Tapal Family Mixture 475g"
+  },
+  {
+   "client": "Munir Noorani Departmental Store",
+   "invoice": "INV-26-00151",
+   "date": "2026-11-11",
+   "field": "qty",
+   "item": "Shan Biryani Masala"
+  },
+  {
+   "client": "Taufeeq Naqvi Departmental Store",
+   "invoice": "INV-26-00154",
+   "date": "2026-11-10",
+   "field": "rate",
+   "item": "Vim Bar 290g"
+  },
+  {
+   "client": "Hamid Farooqi Provision Store",
+   "invoice": "INV-26-00173",
+   "date": "2026-12-01",
+   "field": "rate",
+   "item": "Sugar 50kg"
+  },
+  {
+   "client": "Adnan Haideri General Store",
+   "invoice": "INV-26-00180",
+   "date": "2026-11-13",
+   "field": "rate",
+   "item": "Habib Cooking Oil 5L"
+  },
+  {
+   "client": "Iqbal Niazi Traders",
+   "invoice": "INV-26-00221",
+   "date": "2026-11-06",
+   "field": "qty",
+   "item": "Pepsi 1.5L"
+  },
+  {
+   "client": "Karim Sheikh Mart",
+   "invoice": "INV-26-00230",
+   "date": "2026-11-08",
+   "field": "rate",
+   "item": "Chakki Atta 10kg"
+  },
+  {
+   "client": "Sohail Brohi Departmental Store",
+   "invoice": "INV-26-00270",
+   "date": "2026-11-19",
+   "field": "qty",
+   "item": "Dettol Soap 85g"
+  },
+  {
+   "client": "Irfan Unar Cash & Carry",
+   "invoice": "INV-26-00301",
+   "date": "2026-11-20",
+   "field": "rate",
+   "item": "Nestle Pure Life 1.5L"
+  },
+  {
+   "client": "Fazal Ansari Mart",
+   "invoice": "INV-26-00329",
+   "date": "2026-11-03",
+   "field": "qty",
+   "item": "Sella Rice 25kg"
+  },
+  {
+   "client": "Iqbal Channa General Store",
+   "invoice": "INV-26-00348",
+   "date": "2026-11-18",
+   "field": "rate",
+   "item": "Surf Excel 1kg"
+  },
+  {
+   "client": "Ishtiaq Kakar General Store",
+   "invoice": "INV-26-00365",
+   "date": "2026-11-22",
+   "field": "rate",
+   "item": "Safeguard Soap 95g"
+  },
+  {
+   "client": "Saleem Rizvi Super Store",
+   "invoice": "INV-26-00401",
+   "date": "2026-11-20",
+   "field": "rate",
+   "item": "Safeguard Soap 95g"
+  },
+  {
+   "client": "Jalal Hashmi Traders",
+   "invoice": "INV-26-00444",
+   "date": "2026-11-02",
+   "field": "qty",
+   "item": "Habib Cooking Oil 5L"
+  },
+  {
+   "client": "Fahad Sheikh Traders",
+   "invoice": "INV-26-00463",
+   "date": "2026-12-05",
+   "field": "qty",
+   "item": "Nestle Milkpak 1L"
+  },
+  {
+   "client": "Ishtiaq Niazi Traders",
+   "invoice": "INV-26-00479",
+   "date": "2026-11-01",
+   "field": "qty",
+   "item": "Olpers Milk 1L"
+  },
+  {
+   "client": "Jalal Wattoo Provision Store",
+   "invoice": "INV-26-00544",
+   "date": "2026-12-09",
+   "field": "qty",
+   "item": "Vim Bar 290g"
+  },
+  {
+   "client": "Wajid Warsi General Store",
+   "invoice": "INV-26-00566",
+   "date": "2026-11-24",
+   "field": "qty",
+   "item": "Tapal Danedar 950g"
+  },
+  {
+   "client": "Liaquat Pirzada Provision Store",
+   "invoice": "INV-26-00628",
+   "date": "2026-11-27",
+   "field": "rate",
+   "item": "Tapal Danedar 950g"
+  },
+  {
+   "client": "Tariq Bangash Super Store",
+   "invoice": "INV-26-00690",
+   "date": "2026-11-20",
+   "field": "rate",
+   "item": "Chakki Atta 10kg"
+  },
+  {
+   "client": "Latif Butt Cash & Carry",
+   "invoice": "INV-26-00695",
+   "date": "2026-11-25",
+   "field": "rate",
+   "item": "Pepsi 1.5L"
+  },
+  {
+   "client": "Yasir Gabol Kiryana Store",
+   "invoice": "INV-26-00708",
+   "date": "2026-12-07",
+   "field": "qty",
+   "item": "Lipton Yellow Label 950g"
+  },
+  {
+   "client": "Qasim Jamali Store",
+   "invoice": "INV-26-00751",
+   "date": "2026-12-05",
+   "field": "rate",
+   "item": "Sugar 50kg"
+  },
+  {
+   "client": "Mushtaq Tirmizi Departmental Store",
+   "invoice": "INV-26-00768",
+   "date": "2026-12-06",
+   "field": "qty",
+   "item": "Colgate Toothpaste 100g"
+  },
+  {
+   "client": "Fazal Lodhi Wholesale",
+   "invoice": "INV-26-00838",
+   "date": "2026-11-01",
+   "field": "qty",
+   "item": "Dettol Soap 85g"
+  },
+  {
+   "client": "Hassan Bangash & Sons",
+   "invoice": "INV-26-00860",
+   "date": "2026-11-23",
+   "field": "rate",
+   "item": "Colgate Toothpaste 100g"
+  },
+  {
+   "client": "Shabbir Detho Traders",
+   "invoice": "INV-26-00876",
+   "date": "2026-11-14",
+   "field": "qty",
+   "item": "Pepsi 1.5L"
+  },
+  {
+   "client": "Waseem Mughal Mart",
+   "invoice": "INV-26-00933",
+   "date": "2026-11-20",
+   "field": "rate",
+   "item": "Vim Bar 290g"
+  },
+  {
+   "client": "Mansoor Sheikh Kiryana Store",
+   "invoice": "INV-26-00974",
+   "date": "2026-11-22",
+   "field": "qty",
+   "item": "Nestle Milkpak 1L"
+  },
+  {
+   "client": "Mansoor Sheikh Kiryana Store",
+   "invoice": "INV-26-00976",
+   "date": "2026-12-05",
+   "field": "rate",
+   "item": "Coca Cola 1.5L"
+  },
+  {
+   "client": "Hanif Noorani Store",
+   "invoice": "INV-26-00978",
+   "date": "2026-11-13",
+   "field": "rate",
+   "item": "Habib Cooking Oil 5L"
+  },
+  {
+   "client": "Dilawar Yazdani Super Store",
+   "invoice": "INV-26-00982",
+   "date": "2026-11-17",
+   "field": "qty",
+   "item": "Surf Excel 1kg"
+  },
+  {
+   "client": "Ismail Khan Store",
+   "invoice": "INV-26-01054",
+   "date": "2026-11-20",
+   "field": "qty",
+   "item": "Super Basmati Rice 25kg"
+  },
+  {
+   "client": "Jawad Niazi Wholesale",
+   "invoice": "INV-26-01061",
+   "date": "2026-11-27",
+   "field": "qty",
+   "item": "Bonus Tristar 1kg"
+  },
+  {
+   "client": "Zeeshan Qureshi Super Store",
+   "invoice": "INV-26-01079",
+   "date": "2026-11-27",
+   "field": "rate",
+   "item": "Ariel 1kg"
+  },
+  {
+   "client": "Yousuf Lodhi Store",
+   "invoice": "INV-26-01081",
+   "date": "2026-11-10",
+   "field": "rate",
+   "item": "Tapal Family Mixture 475g"
+  },
+  {
+   "client": "Hassan Lodhi Super Store",
+   "invoice": "INV-26-01090",
+   "date": "2026-11-13",
+   "field": "qty",
+   "item": "Bonus Tristar 1kg"
+  },
+  {
+   "client": "Hassan Lodhi Super Store",
+   "invoice": "INV-26-01092",
+   "date": "2026-11-30",
+   "field": "qty",
+   "item": "Coca Cola 1.5L"
+  },
+  {
+   "client": "Munir Siddiqui Kiryana Store",
+   "invoice": "INV-26-01174",
+   "date": "2026-11-23",
+   "field": "qty",
+   "item": "Peek Freans Sooper"
+  },
+  {
+   "client": "Nabeel Butt Store",
+   "invoice": "INV-26-01212",
+   "date": "2026-11-01",
+   "field": "rate",
+   "item": "Shan Biryani Masala"
+  },
+  {
+   "client": "Nasir Gondal Medical & General",
+   "invoice": "INV-26-01226",
+   "date": "2026-11-14",
+   "field": "rate",
+   "item": "Pepsi 1.5L"
+  },
+  {
+   "client": "Babar Bukhari Super Store",
+   "invoice": "INV-26-01252",
+   "date": "2026-11-12",
+   "field": "rate",
+   "item": "Tapal Family Mixture 475g"
+  },
+  {
+   "client": "Javed Tareen Medical & General",
+   "invoice": "INV-26-01261",
+   "date": "2026-12-09",
+   "field": "rate",
+   "item": "Dalda Ghee 5kg"
+  },
+  {
+   "client": "Jamil Jatoi Provision Store",
+   "invoice": "INV-26-01317",
+   "date": "2026-11-10",
+   "field": "qty",
+   "item": "Sella Rice 25kg"
+  },
+  {
+   "client": "Zahid Bukhari Cash & Carry",
+   "invoice": "INV-26-01319",
+   "date": "2026-11-03",
+   "field": "rate",
+   "item": "Coca Cola 1.5L"
+  },
+  {
+   "client": "Salman Rind Kiryana Store",
+   "invoice": "INV-26-01372",
+   "date": "2026-11-27",
+   "field": "rate",
+   "item": "Sugar 50kg"
+  },
+  {
+   "client": "Jamil Arain & Sons",
+   "invoice": "INV-26-01376",
+   "date": "2026-11-11",
+   "field": "qty",
+   "item": "Pepsi 1.5L"
+  },
+  {
+   "client": "Rizwan Chaudhry Kiryana Store",
+   "invoice": "INV-26-01386",
+   "date": "2026-11-03",
+   "field": "rate",
+   "item": "Lux Soap 98g"
+  },
+  {
+   "client": "Talha Brohi Departmental Store",
+   "invoice": "INV-26-01432",
+   "date": "2026-11-01",
+   "field": "qty",
+   "item": "Dalda Cooking Oil 1L"
+  },
+  {
+   "client": "Sajid Wazir General Store",
+   "invoice": "INV-26-01479",
+   "date": "2026-12-02",
+   "field": "qty",
+   "item": "Sufi Banaspati 1kg"
+  },
+  {
+   "client": "Obaid Saeedi & Sons",
+   "invoice": "INV-26-01502",
+   "date": "2026-11-08",
+   "field": "qty",
+   "item": "Peek Freans Sooper"
+  },
+  {
+   "client": "Khalid Durrani & Sons",
+   "invoice": "INV-26-01509",
+   "date": "2026-11-12",
+   "field": "qty",
+   "item": "Ariel 1kg"
+  },
+  {
+   "client": "Fahad Dogar General Store",
+   "invoice": "INV-26-01517",
+   "date": "2026-11-12",
+   "field": "qty",
+   "item": "Shan Biryani Masala"
+  },
+  {
+   "client": "Tanveer Bukhari Super Store",
+   "invoice": "INV-26-01534",
+   "date": "2026-12-01",
+   "field": "rate",
+   "item": "Surf Excel 1kg"
+  },
+  {
+   "client": "Gulzar Zardari Medical & General",
+   "invoice": "INV-26-01586",
+   "date": "2026-11-22",
+   "field": "qty",
+   "item": "Lipton Yellow Label 950g"
+  },
+  {
+   "client": "Jamil Abbasi Wholesale",
+   "invoice": "INV-26-01614",
+   "date": "2026-11-03",
+   "field": "rate",
+   "item": "Nestle Milkpak 1L"
+  },
+  {
+   "client": "Zubair Memon & Sons",
+   "invoice": "INV-26-01620",
+   "date": "2026-11-09",
+   "field": "qty",
+   "item": "Sugar 50kg"
+  },
+  {
+   "client": "Waqar Rizvi General Store",
+   "invoice": "INV-26-01644",
+   "date": "2026-12-09",
+   "field": "qty",
+   "item": "Safeguard Soap 95g"
+  },
+  {
+   "client": "Tariq Wattoo Cash & Carry",
+   "invoice": "INV-26-01675",
+   "date": "2026-11-16",
+   "field": "qty",
+   "item": "Lipton Yellow Label 950g"
+  },
+  {
+   "client": "Kamran Hashmi Store",
+   "invoice": "INV-26-01704",
+   "date": "2026-11-19",
+   "field": "qty",
+   "item": "Olpers Milk 1L"
+  },
+  {
+   "client": "Ehsan Usmani Cash & Carry",
+   "invoice": "INV-26-01720",
+   "date": "2026-12-07",
+   "field": "rate",
+   "item": "Nestle Pure Life 1.5L"
+  }
+ ],
+ "payments_missing_in_books": [
+  {
+   "client": "Umair Malik General Store",
+   "date": "2026-12-10",
+   "amount": 18000
+  },
+  {
+   "client": "Pervaiz Hashmi General Store",
+   "date": "2026-12-09",
+   "amount": 5000
+  },
+  {
+   "client": "Gulzar Vohra & Sons",
+   "date": "2026-12-07",
+   "amount": 8000
+  },
+  {
+   "client": "Sohail Noorani Provision Store",
+   "date": "2026-12-07",
+   "amount": 8000
+  },
+  {
+   "client": "Ghulam Rind Traders",
+   "date": "2026-11-16",
+   "amount": 5000
+  },
+  {
+   "client": "Shakeel Gilani Departmental Store",
+   "date": "2026-11-23",
+   "amount": 2000
+  },
+  {
+   "client": "Waseem Zardari & Sons",
+   "date": "2026-12-05",
+   "amount": 15000
+  },
+  {
+   "client": "Ehsan Jafri Store",
+   "date": "2026-11-15",
+   "amount": 4000
+  },
+  {
+   "client": "Yasir Brohi & Sons",
+   "date": "2026-12-08",
+   "amount": 3000
+  },
+  {
+   "client": "Zubair Jatoi General Store",
+   "date": "2026-11-30",
+   "amount": 16000
+  },
+  {
+   "client": "Fazal Zardari Cash & Carry",
+   "date": "2026-11-25",
+   "amount": 14000
+  },
+  {
+   "client": "Asif Usmani Cash & Carry",
+   "date": "2026-11-16",
+   "amount": 6000
+  },
+  {
+   "client": "Rehan Zardari Mart",
+   "date": "2026-12-09",
+   "amount": 15000
+  },
+  {
+   "client": "Naveed Malik Super Store",
+   "date": "2026-11-20",
+   "amount": 18000
+  },
+  {
+   "client": "Imran Saeedi Wholesale",
+   "date": "2026-11-23",
+   "amount": 19000
+  },
+  {
+   "client": "Jawad Haideri Departmental Store",
+   "date": "2026-11-30",
+   "amount": 7000
+  },
+  {
+   "client": "Bashir Afridi Provision Store",
+   "date": "2026-12-10",
+   "amount": 6000
+  },
+  {
+   "client": "Kamran Pirzada Wholesale",
+   "date": "2026-12-03",
+   "amount": 8000
+  },
+  {
+   "client": "Obaid Rind & Sons",
+   "date": "2026-11-25",
+   "amount": 6000
+  },
+  {
+   "client": "Jalal Awan Traders",
+   "date": "2026-11-23",
+   "amount": 20000
+  },
+  {
+   "client": "Jamil Detho Cash & Carry",
+   "date": "2026-11-28",
+   "amount": 14000
+  },
+  {
+   "client": "Fazal Ansari Mart",
+   "date": "2026-12-05",
+   "amount": 6000
+  },
+  {
+   "client": "Irfan Zaidi Medical & General",
+   "date": "2026-12-05",
+   "amount": 12000
+  },
+  {
+   "client": "Umair Tareen Store",
+   "date": "2026-12-02",
+   "amount": 7000
+  },
+  {
+   "client": "Zubair Brohi General Store",
+   "date": "2026-11-26",
+   "amount": 16000
+  },
+  {
+   "client": "Ismail Zaidi Cash & Carry",
+   "date": "2026-11-23",
+   "amount": 12000
+  },
+  {
+   "client": "Rafiq Usmani Wholesale",
+   "date": "2026-11-30",
+   "amount": 8000
+  },
+  {
+   "client": "Akram Baig General Store",
+   "date": "2026-12-02",
+   "amount": 16000
+  },
+  {
+   "client": "Jawad Lashari Wholesale",
+   "date": "2026-11-15",
+   "amount": 16000
+  },
+  {
+   "client": "Qasim Chishti Wholesale",
+   "date": "2026-11-23",
+   "amount": 20000
+  },
+  {
+   "client": "Bashir Zaidi Departmental Store",
+   "date": "2026-12-06",
+   "amount": 5000
+  },
+  {
+   "client": "Shakeel Vohra Wholesale",
+   "date": "2026-12-07",
+   "amount": 5000
+  },
+  {
+   "client": "Karim Qureshi Mart",
+   "date": "2026-12-08",
+   "amount": 6000
+  },
+  {
+   "client": "Wajid Warsi General Store",
+   "date": "2026-12-04",
+   "amount": 18000
+  },
+  {
+   "client": "Akram Usmani General Store",
+   "date": "2026-11-26",
+   "amount": 20000
+  },
+  {
+   "client": "Liaquat Pirzada Provision Store",
+   "date": "2026-12-05",
+   "amount": 18000
+  },
+  {
+   "client": "Usman Rana Medical & General",
+   "date": "2026-11-27",
+   "amount": 7000
+  },
+  {
+   "client": "Shahid Rana Traders",
+   "date": "2026-11-18",
+   "amount": 11000
+  },
+  {
+   "client": "Kashif Zardari Cash & Carry",
+   "date": "2026-11-22",
+   "amount": 20000
+  },
+  {
+   "client": "Shahid Pirzada Provision Store",
+   "date": "2026-11-29",
+   "amount": 9000
+  },
+  {
+   "client": "Farhan Gondal Provision Store",
+   "date": "2026-11-30",
+   "amount": 10000
+  },
+  {
+   "client": "Hanif Memon Medical & General",
+   "date": "2026-11-15",
+   "amount": 3000
+  },
+  {
+   "client": "Tariq Bangash Super Store",
+   "date": "2026-11-29",
+   "amount": 9000
+  },
+  {
+   "client": "Nabeel Panhwar Store",
+   "date": "2026-12-01",
+   "amount": 3000
+  },
+  {
+   "client": "Nabeel Soomro Super Store",
+   "date": "2026-11-18",
+   "amount": 19000
+  },
+  {
+   "client": "Saleem Siddiqui & Sons",
+   "date": "2026-12-01",
+   "amount": 10000
+  },
+  {
+   "client": "Raees Mirza General Store",
+   "date": "2026-11-19",
+   "amount": 8000
+  },
+  {
+   "client": "Khalid Qureshi Kiryana Store",
+   "date": "2026-12-01",
+   "amount": 10000
+  },
+  {
+   "client": "Zeeshan Gilani Departmental Store",
+   "date": "2026-12-02",
+   "amount": 20000
+  },
+  {
+   "client": "Usman Abbasi Super Store",
+   "date": "2026-11-16",
+   "amount": 12000
+  },
+  {
+   "client": "Fazal Lodhi Wholesale",
+   "date": "2026-12-02",
+   "amount": 9000
+  },
+  {
+   "client": "Fahad Saeedi Mart",
+   "date": "2026-12-05",
+   "amount": 6000
+  },
+  {
+   "client": "Saleem Qureshi Provision Store",
+   "date": "2026-11-17",
+   "amount": 3000
+  },
+  {
+   "client": "Hanif Mughal Mart",
+   "date": "2026-12-04",
+   "amount": 4000
+  },
+  {
+   "client": "Raees Lodhi Super Store",
+   "date": "2026-11-29",
+   "amount": 11000
+  },
+  {
+   "client": "Tanveer Lashari General Store",
+   "date": "2026-11-16",
+   "amount": 15000
+  },
+  {
+   "client": "Shahid Naqvi Cash & Carry",
+   "date": "2026-11-24",
+   "amount": 7000
+  },
+  {
+   "client": "Waseem Mughal Mart",
+   "date": "2026-12-06",
+   "amount": 11000
+  },
+  {
+   "client": "Owais Detho Kiryana Store",
+   "date": "2026-12-08",
+   "amount": 4000
+  },
+  {
+   "client": "Asif Paracha Cash & Carry",
+   "date": "2026-11-15",
+   "amount": 18000
+  },
+  {
+   "client": "Jawad Memon Provision Store",
+   "date": "2026-11-20",
+   "amount": 10000
+  },
+  {
+   "client": "Noman Usmani Cash & Carry",
+   "date": "2026-12-06",
+   "amount": 8000
+  },
+  {
+   "client": "Kamran Farooqi Departmental Store",
+   "date": "2026-11-17",
+   "amount": 11000
+  },
+  {
+   "client": "Rizwan Sheikh Medical & General",
+   "date": "2026-11-17",
+   "amount": 12000
+  },
+  {
+   "client": "Ismail Khan Store",
+   "date": "2026-12-06",
+   "amount": 18000
+  },
+  {
+   "client": "Salman Dogar Departmental Store",
+   "date": "2026-12-01",
+   "amount": 11000
+  },
+  {
+   "client": "Yousuf Paracha Cash & Carry",
+   "date": "2026-12-05",
+   "amount": 10000
+  },
+  {
+   "client": "Rashid Dahri Store",
+   "date": "2026-11-23",
+   "amount": 19000
+  },
+  {
+   "client": "Ghulam Noorani Mart",
+   "date": "2026-11-27",
+   "amount": 4000
+  },
+  {
+   "client": "Junaid Rana Mart",
+   "date": "2026-11-18",
+   "amount": 15000
+  },
+  {
+   "client": "Tariq Shah Store",
+   "date": "2026-11-20",
+   "amount": 19000
+  },
+  {
+   "client": "Dilawar Brohi Provision Store",
+   "date": "2026-11-24",
+   "amount": 5000
+  },
+  {
+   "client": "Khalid Dahri Medical & General",
+   "date": "2026-11-21",
+   "amount": 10000
+  },
+  {
+   "client": "Nasir Gondal Medical & General",
+   "date": "2026-12-10",
+   "amount": 4000
+  },
+  {
+   "client": "Rizwan Leghari Super Store",
+   "date": "2026-11-15",
+   "amount": 17000
+  },
+  {
+   "client": "Javed Tareen Medical & General",
+   "date": "2026-11-29",
+   "amount": 15000
+  },
+  {
+   "client": "Hamid Bukhari Cash & Carry",
+   "date": "2026-11-23",
+   "amount": 16000
+  },
+  {
+   "client": "Javed Chaudhry & Sons",
+   "date": "2026-12-01",
+   "amount": 6000
+  },
+  {
+   "client": "Ismail Memon Mart",
+   "date": "2026-11-26",
+   "amount": 7000
+  },
+  {
+   "client": "Sajid Soomro Super Store",
+   "date": "2026-12-01",
+   "amount": 12000
+  },
+  {
+   "client": "Zahid Bukhari Cash & Carry",
+   "date": "2026-12-08",
+   "amount": 14000
+  },
+  {
+   "client": "Fahad Talpur Departmental Store",
+   "date": "2026-12-07",
+   "amount": 17000
+  },
+  {
+   "client": "Anwar Leghari Traders",
+   "date": "2026-11-15",
+   "amount": 6000
+  },
+  {
+   "client": "Usman Rind Store",
+   "date": "2026-11-24",
+   "amount": 20000
+  },
+  {
+   "client": "Salman Warsi Departmental Store",
+   "date": "2026-11-16",
+   "amount": 19000
+  },
+  {
+   "client": "Majid Unar Cash & Carry",
+   "date": "2026-11-24",
+   "amount": 5000
+  },
+  {
+   "client": "Kamran Tareen Kiryana Store",
+   "date": "2026-12-07",
+   "amount": 12000
+  },
+  {
+   "client": "Akram Afridi Traders",
+   "date": "2026-11-25",
+   "amount": 12000
+  },
+  {
+   "client": "Mushtaq Dahri Store",
+   "date": "2026-12-02",
+   "amount": 17000
+  },
+  {
+   "client": "Nasir Hamdani Kiryana Store",
+   "date": "2026-12-08",
+   "amount": 13000
+  },
+  {
+   "client": "Waseem Bhatti Traders",
+   "date": "2026-11-22",
+   "amount": 13000
+  },
+  {
+   "client": "Nabeel Wazir General Store",
+   "date": "2026-11-26",
+   "amount": 6000
+  },
+  {
+   "client": "Shakeel Lashari Medical & General",
+   "date": "2026-11-15",
+   "amount": 2000
+  },
+  {
+   "client": "Yousuf Dahri General Store",
+   "date": "2026-11-29",
+   "amount": 6000
+  },
+  {
+   "client": "Bashir Farooqi Provision Store",
+   "date": "2026-11-23",
+   "amount": 6000
+  },
+  {
+   "client": "Rehan Hamdani General Store",
+   "date": "2026-11-24",
+   "amount": 17000
+  },
+  {
+   "client": "Mushtaq Mirza Medical & General",
+   "date": "2026-12-01",
+   "amount": 17000
+  },
+  {
+   "client": "Bilal Abbasi Wholesale",
+   "date": "2026-11-16",
+   "amount": 20000
+  },
+  {
+   "client": "Liaquat Sheikh Kiryana Store",
+   "date": "2026-11-20",
+   "amount": 13000
+  },
+  {
+   "client": "Waseem Malik Super Store",
+   "date": "2026-12-07",
+   "amount": 7000
+  },
+  {
+   "client": "Mansoor Memon Departmental Store",
+   "date": "2026-11-17",
+   "amount": 15000
+  },
+  {
+   "client": "Khalid Lashari General Store",
+   "date": "2026-12-05",
+   "amount": 19000
+  },
+  {
+   "client": "Gulzar Rind Super Store",
+   "date": "2026-11-30",
+   "amount": 17000
+  },
+  {
+   "client": "Yousuf Rind Medical & General",
+   "date": "2026-12-03",
+   "amount": 16000
+  }
+ ],
+ "promises": [
+  {
+   "client": "Noman Lashari Mart",
+   "said": "2026-11-24",
+   "due": "2026-11-28",
+   "amount": 39000,
+   "kept": false
+  },
+  {
+   "client": "Shakeel Rana Wholesale",
+   "said": "2026-11-25",
+   "due": "2026-11-28",
+   "amount": 24000,
+   "kept": false
+  },
+  {
+   "client": "Arif Lashari Cash & Carry",
+   "said": "2026-11-20",
+   "due": "2026-11-27",
+   "amount": 39000,
+   "kept": true
+  },
+  {
+   "client": "Irfan Kakar General Store",
+   "said": "2026-11-30",
+   "due": "2026-12-01",
+   "amount": 24000,
+   "kept": true
+  },
+  {
+   "client": "Gulzar Vohra & Sons",
+   "said": "2026-11-30",
+   "due": "2026-12-06",
+   "amount": 21000,
+   "kept": true
+  },
+  {
+   "client": "Sohail Noorani Provision Store",
+   "said": "2026-11-23",
+   "due": "2026-11-25",
+   "amount": 5000,
+   "kept": false
+  },
+  {
+   "client": "Hassan Butt Kiryana Store",
+   "said": "2026-11-20",
+   "due": "2026-11-23",
+   "amount": 29000,
+   "kept": false
+  },
+  {
+   "client": "Ehsan Jafri Store",
+   "said": "2026-12-01",
+   "due": "2026-12-02",
+   "amount": 29000,
+   "kept": false
+  },
+  {
+   "client": "Majid Rana General Store",
+   "said": "2026-12-03",
+   "due": "2026-12-09",
+   "amount": 23000,
+   "kept": true
+  },
+  {
+   "client": "Zubair Jatoi General Store",
+   "said": "2026-12-02",
+   "due": "2026-12-06",
+   "amount": 23000,
+   "kept": false
+  },
+  {
+   "client": "Fazal Zardari Cash & Carry",
+   "said": "2026-11-27",
+   "due": "2026-12-04",
+   "amount": 22000,
+   "kept": false
+  },
+  {
+   "client": "Munir Noorani Departmental Store",
+   "said": "2026-12-01",
+   "due": "2026-12-02",
+   "amount": 22000,
+   "kept": false
+  },
+  {
+   "client": "Pervaiz Kakar Super Store",
+   "said": "2026-11-24",
+   "due": "2026-12-01",
+   "amount": 9000,
+   "kept": false
+  },
+  {
+   "client": "Rehan Zardari Mart",
+   "said": "2026-11-24",
+   "due": "2026-12-01",
+   "amount": 17000,
+   "kept": false
+  },
+  {
+   "client": "Liaquat Chaudhry Provision Store",
+   "said": "2026-11-27",
+   "due": "2026-11-29",
+   "amount": 25000,
+   "kept": false
+  },
+  {
+   "client": "Gulzar Wattoo Traders",
+   "said": "2026-11-28",
+   "due": "2026-12-04",
+   "amount": 8000,
+   "kept": true
+  },
+  {
+   "client": "Irfan Qureshi & Sons",
+   "said": "2026-11-25",
+   "due": "2026-11-27",
+   "amount": 23000,
+   "kept": true
+  },
+  {
+   "client": "Iqbal Niazi Traders",
+   "said": "2026-11-27",
+   "due": "2026-11-28",
+   "amount": 18000,
+   "kept": false
+  },
+  {
+   "client": "Mansoor Rind Super Store",
+   "said": "2026-11-29",
+   "due": "2026-12-04",
+   "amount": 36000,
+   "kept": false
+  },
+  {
+   "client": "Haroon Marri Mart",
+   "said": "2026-11-26",
+   "due": "2026-11-27",
+   "amount": 18000,
+   "kept": true
+  },
+  {
+   "client": "Iqbal Baig Store",
+   "said": "2026-11-21",
+   "due": "2026-11-28",
+   "amount": 32000,
+   "kept": false
+  },
+  {
+   "client": "Tariq Talpur Medical & General",
+   "said": "2026-12-04",
+   "due": "2026-12-11",
+   "amount": 10000,
+   "kept": false
+  },
+  {
+   "client": "Ijaz Ansari Wholesale",
+   "said": "2026-11-27",
+   "due": "2026-11-29",
+   "amount": 11000,
+   "kept": false
+  },
+  {
+   "client": "Iqbal Gabol Store",
+   "said": "2026-12-02",
+   "due": "2026-12-06",
+   "amount": 40000,
+   "kept": false
+  },
+  {
+   "client": "Ijaz Kiyani Departmental Store",
+   "said": "2026-12-03",
+   "due": "2026-12-08",
+   "amount": 40000,
+   "kept": true
+  },
+  {
+   "client": "Tariq Awan Mart",
+   "said": "2026-12-03",
+   "due": "2026-12-04",
+   "amount": 24000,
+   "kept": true
+  },
+  {
+   "client": "Asif Talpur Departmental Store",
+   "said": "2026-12-03",
+   "due": "2026-12-06",
+   "amount": 7000,
+   "kept": false
+  },
+  {
+   "client": "Iqbal Channa General Store",
+   "said": "2026-11-27",
+   "due": "2026-11-28",
+   "amount": 13000,
+   "kept": true
+  },
+  {
+   "client": "Mushtaq Marri Wholesale",
+   "said": "2026-12-03",
+   "due": "2026-12-05",
+   "amount": 20000,
+   "kept": false
+  },
+  {
+   "client": "Zubair Tareen Super Store",
+   "said": "2026-11-29",
+   "due": "2026-12-05",
+   "amount": 25000,
+   "kept": false
+  },
+  {
+   "client": "Hanif Yazdani Cash & Carry",
+   "said": "2026-12-01",
+   "due": "2026-12-06",
+   "amount": 23000,
+   "kept": false
+  },
+  {
+   "client": "Pervaiz Gabol Super Store",
+   "said": "2026-11-23",
+   "due": "2026-11-30",
+   "amount": 9000,
+   "kept": true
+  },
+  {
+   "client": "Zubair Brohi General Store",
+   "said": "2026-11-24",
+   "due": "2026-11-25",
+   "amount": 7000,
+   "kept": false
+  },
+  {
+   "client": "Nadeem Malik General Store",
+   "said": "2026-11-20",
+   "due": "2026-11-21",
+   "amount": 33000,
+   "kept": false
+  },
+  {
+   "client": "Ismail Zaidi Cash & Carry",
+   "said": "2026-12-03",
+   "due": "2026-12-07",
+   "amount": 12000,
+   "kept": false
+  },
+  {
+   "client": "Sajid Gabol Wholesale",
+   "said": "2026-11-29",
+   "due": "2026-12-05",
+   "amount": 18000,
+   "kept": false
+  },
+  {
+   "client": "Ishtiaq Malik Traders",
+   "said": "2026-11-20",
+   "due": "2026-11-21",
+   "amount": 28000,
+   "kept": false
+  },
+  {
+   "client": "Munir Zaidi Mart",
+   "said": "2026-11-28",
+   "due": "2026-12-04",
+   "amount": 35000,
+   "kept": true
+  },
+  {
+   "client": "Fahad Sheikh Traders",
+   "said": "2026-11-30",
+   "due": "2026-12-06",
+   "amount": 5000,
+   "kept": false
+  },
+  {
+   "client": "Faisal Kiyani Cash & Carry",
+   "said": "2026-11-22",
+   "due": "2026-11-24",
+   "amount": 31000,
+   "kept": false
+  },
+  {
+   "client": "Qasim Marri Traders",
+   "said": "2026-11-20",
+   "due": "2026-11-23",
+   "amount": 13000,
+   "kept": false
+  },
+  {
+   "client": "Fahad Jatoi Traders",
+   "said": "2026-11-20",
+   "due": "2026-11-23",
+   "amount": 35000,
+   "kept": false
+  },
+  {
+   "client": "Rashid Baig Store",
+   "said": "2026-11-24",
+   "due": "2026-11-29",
+   "amount": 9000,
+   "kept": true
+  },
+  {
+   "client": "Rashid Rana Departmental Store",
+   "said": "2026-12-01",
+   "due": "2026-12-03",
+   "amount": 25000,
+   "kept": false
+  },
+  {
+   "client": "Zeeshan Haideri Kiryana Store",
+   "said": "2026-12-03",
+   "due": "2026-12-06",
+   "amount": 15000,
+   "kept": true
+  },
+  {
+   "client": "Bashir Zaidi Departmental Store",
+   "said": "2026-11-26",
+   "due": "2026-11-27",
+   "amount": 34000,
+   "kept": false
+  },
+  {
+   "client": "Zahid Brohi & Sons",
+   "said": "2026-11-25",
+   "due": "2026-11-30",
+   "amount": 28000,
+   "kept": true
+  },
+  {
+   "client": "Haroon Wazir Super Store",
+   "said": "2026-11-30",
+   "due": "2026-12-07",
+   "amount": 29000,
+   "kept": false
+  },
+  {
+   "client": "Danish Naqvi Kiryana Store",
+   "said": "2026-12-02",
+   "due": "2026-12-05",
+   "amount": 15000,
+   "kept": false
+  },
+  {
+   "client": "Jalal Kakar Wholesale",
+   "said": "2026-11-30",
+   "due": "2026-12-02",
+   "amount": 30000,
+   "kept": true
+  },
+  {
+   "client": "Hassan Bhatti Departmental Store",
+   "said": "2026-12-01",
+   "due": "2026-12-02",
+   "amount": 24000,
+   "kept": true
+  },
+  {
+   "client": "Akram Chaudhry Super Store",
+   "said": "2026-11-30",
+   "due": "2026-12-04",
+   "amount": 36000,
+   "kept": false
+  },
+  {
+   "client": "Imran Zardari Wholesale",
+   "said": "2026-11-22",
+   "due": "2026-11-27",
+   "amount": 38000,
+   "kept": false
+  },
+  {
+   "client": "Naveed Haideri Cash & Carry",
+   "said": "2026-11-24",
+   "due": "2026-11-25",
+   "amount": 39000,
+   "kept": false
+  },
+  {
+   "client": "Gulzar Gondal Medical & General",
+   "said": "2026-11-30",
+   "due": "2026-12-04",
+   "amount": 19000,
+   "kept": false
+  },
+  {
+   "client": "Rashid Arain Provision Store",
+   "said": "2026-12-04",
+   "due": "2026-12-10",
+   "amount": 27000,
+   "kept": false
+  },
+  {
+   "client": "Tanveer Saeedi Provision Store",
+   "said": "2026-12-01",
+   "due": "2026-12-08",
+   "amount": 36000,
+   "kept": false
+  },
+  {
+   "client": "Liaquat Pirzada Provision Store",
+   "said": "2026-12-04",
+   "due": "2026-12-07",
+   "amount": 18000,
+   "kept": true
+  },
+  {
+   "client": "Imran Mirza Kiryana Store",
+   "said": "2026-12-04",
+   "due": "2026-12-05",
+   "amount": 14000,
+   "kept": true
+  },
+  {
+   "client": "Shahid Pirzada Provision Store",
+   "said": "2026-11-27",
+   "due": "2026-12-03",
+   "amount": 23000,
+   "kept": true
+  },
+  {
+   "client": "Noman Sheikh & Sons",
+   "said": "2026-11-20",
+   "due": "2026-11-23",
+   "amount": 11000,
+   "kept": false
+  },
+  {
+   "client": "Pervaiz Gondal Medical & General",
+   "said": "2026-11-26",
+   "due": "2026-12-03",
+   "amount": 20000,
+   "kept": false
+  },
+  {
+   "client": "Hassan Qureshi Cash & Carry",
+   "said": "2026-11-26",
+   "due": "2026-11-30",
+   "amount": 16000,
+   "kept": false
+  },
+  {
+   "client": "Kashif Rajput Mart",
+   "said": "2026-12-03",
+   "due": "2026-12-07",
+   "amount": 10000,
+   "kept": false
+  },
+  {
+   "client": "Sohail Ansari Medical & General",
+   "said": "2026-12-01",
+   "due": "2026-12-07",
+   "amount": 9000,
+   "kept": false
+  },
+  {
+   "client": "Khalid Niazi Departmental Store",
+   "said": "2026-12-03",
+   "due": "2026-12-05",
+   "amount": 8000,
+   "kept": true
+  },
+  {
+   "client": "Shahid Lashari & Sons",
+   "said": "2026-11-20",
+   "due": "2026-11-25",
+   "amount": 34000,
+   "kept": true
+  },
+  {
+   "client": "Karim Kiyani Kiryana Store",
+   "said": "2026-11-25",
+   "due": "2026-11-30",
+   "amount": 30000,
+   "kept": true
+  },
+  {
+   "client": "Taufeeq Paracha Mart",
+   "said": "2026-11-29",
+   "due": "2026-12-04",
+   "amount": 10000,
+   "kept": true
+  },
+  {
+   "client": "Akram Leghari Mart",
+   "said": "2026-11-25",
+   "due": "2026-11-26",
+   "amount": 36000,
+   "kept": false
+  },
+  {
+   "client": "Qasim Jamali Store",
+   "said": "2026-11-26",
+   "due": "2026-11-28",
+   "amount": 15000,
+   "kept": false
+  },
+  {
+   "client": "Saleem Siddiqui & Sons",
+   "said": "2026-11-20",
+   "due": "2026-11-22",
+   "amount": 20000,
+   "kept": false
+  },
+  {
+   "client": "Jawad Saeedi Wholesale",
+   "said": "2026-11-23",
+   "due": "2026-11-30",
+   "amount": 29000,
+   "kept": true
+  },
+  {
+   "client": "Raees Mirza General Store",
+   "said": "2026-12-04",
+   "due": "2026-12-10",
+   "amount": 20000,
+   "kept": true
+  },
+  {
+   "client": "Khalid Qureshi Kiryana Store",
+   "said": "2026-11-27",
+   "due": "2026-12-01",
+   "amount": 38000,
+   "kept": false
+  },
+  {
+   "client": "Ishtiaq Jafri General Store",
+   "said": "2026-11-29",
+   "due": "2026-12-01",
+   "amount": 5000,
+   "kept": false
+  },
+  {
+   "client": "Nadeem Gabol Cash & Carry",
+   "said": "2026-11-25",
+   "due": "2026-11-28",
+   "amount": 25000,
+   "kept": false
+  },
+  {
+   "client": "Noman Zardari Departmental Store",
+   "said": "2026-11-22",
+   "due": "2026-11-28",
+   "amount": 7000,
+   "kept": true
+  },
+  {
+   "client": "Salman Rajput Wholesale",
+   "said": "2026-12-04",
+   "due": "2026-12-05",
+   "amount": 7000,
+   "kept": true
+  },
+  {
+   "client": "Arif Bhatti Kiryana Store",
+   "said": "2026-11-20",
+   "due": "2026-11-24",
+   "amount": 36000,
+   "kept": false
+  },
+  {
+   "client": "Junaid Tareen Super Store",
+   "said": "2026-11-26",
+   "due": "2026-12-01",
+   "amount": 5000,
+   "kept": false
+  },
+  {
+   "client": "Saleem Qureshi Provision Store",
+   "said": "2026-11-25",
+   "due": "2026-11-26",
+   "amount": 20000,
+   "kept": false
+  },
+  {
+   "client": "Aamir Arain Wholesale",
+   "said": "2026-12-03",
+   "due": "2026-12-09",
+   "amount": 31000,
+   "kept": false
+  },
+  {
+   "client": "Sajid Unar Store",
+   "said": "2026-11-23",
+   "due": "2026-11-27",
+   "amount": 34000,
+   "kept": false
+  },
+  {
+   "client": "Hassan Bangash & Sons",
+   "said": "2026-11-21",
+   "due": "2026-11-28",
+   "amount": 28000,
+   "kept": false
+  },
+  {
+   "client": "Noman Ansari General Store",
+   "said": "2026-11-27",
+   "due": "2026-12-02",
+   "amount": 14000,
+   "kept": false
+  },
+  {
+   "client": "Zeeshan Niazi General Store",
+   "said": "2026-11-20",
+   "due": "2026-11-21",
+   "amount": 38000,
+   "kept": false
+  },
+  {
+   "client": "Hanif Mughal Mart",
+   "said": "2026-12-03",
+   "due": "2026-12-08",
+   "amount": 26000,
+   "kept": false
+  },
+  {
+   "client": "Zubair Unar Store",
+   "said": "2026-11-29",
+   "due": "2026-12-01",
+   "amount": 20000,
+   "kept": true
+  },
+  {
+   "client": "Sohail Wattoo & Sons",
+   "said": "2026-12-03",
+   "due": "2026-12-04",
+   "amount": 18000,
+   "kept": false
+  },
+  {
+   "client": "Tanveer Lashari General Store",
+   "said": "2026-11-20",
+   "due": "2026-11-25",
+   "amount": 11000,
+   "kept": true
+  },
+  {
+   "client": "Nasir Jafri Departmental Store",
+   "said": "2026-11-28",
+   "due": "2026-12-03",
+   "amount": 16000,
+   "kept": false
+  },
+  {
+   "client": "Fazal Yazdani Departmental Store",
+   "said": "2026-11-20",
+   "due": "2026-11-24",
+   "amount": 39000,
+   "kept": true
+  },
+  {
+   "client": "Waseem Mughal Mart",
+   "said": "2026-12-04",
+   "due": "2026-12-07",
+   "amount": 14000,
+   "kept": true
+  },
+  {
+   "client": "Owais Detho Kiryana Store",
+   "said": "2026-12-04",
+   "due": "2026-12-06",
+   "amount": 36000,
+   "kept": true
+  },
+  {
+   "client": "Faisal Dahri General Store",
+   "said": "2026-11-21",
+   "due": "2026-11-24",
+   "amount": 27000,
+   "kept": false
+  },
+  {
+   "client": "Babar Warsi General Store",
+   "said": "2026-12-04",
+   "due": "2026-12-10",
+   "amount": 36000,
+   "kept": false
+  },
+  {
+   "client": "Hanif Noorani Store",
+   "said": "2026-11-22",
+   "due": "2026-11-27",
+   "amount": 18000,
+   "kept": false
+  },
+  {
+   "client": "Saleem Awan Super Store",
+   "said": "2026-11-24",
+   "due": "2026-11-29",
+   "amount": 39000,
+   "kept": false
+  },
+  {
+   "client": "Ijaz Saeedi Traders",
+   "said": "2026-11-20",
+   "due": "2026-11-21",
+   "amount": 39000,
+   "kept": false
+  },
+  {
+   "client": "Noman Usmani Cash & Carry",
+   "said": "2026-11-30",
+   "due": "2026-12-07",
+   "amount": 29000,
+   "kept": false
+  },
+  {
+   "client": "Waqar Lodhi Mart",
+   "said": "2026-12-01",
+   "due": "2026-12-06",
+   "amount": 39000,
+   "kept": false
+  },
+  {
+   "client": "Shahid Gondal General Store",
+   "said": "2026-11-28",
+   "due": "2026-11-29",
+   "amount": 32000,
+   "kept": false
+  },
+  {
+   "client": "Hamid Unar Departmental Store",
+   "said": "2026-11-29",
+   "due": "2026-11-30",
+   "amount": 37000,
+   "kept": false
+  },
+  {
+   "client": "Tariq Noorani Departmental Store",
+   "said": "2026-12-04",
+   "due": "2026-12-10",
+   "amount": 28000,
+   "kept": false
+  },
+  {
+   "client": "Rafiq Pirzada Super Store",
+   "said": "2026-12-04",
+   "due": "2026-12-05",
+   "amount": 36000,
+   "kept": true
+  },
+  {
+   "client": "Ijaz Butt Kiryana Store",
+   "said": "2026-11-26",
+   "due": "2026-12-03",
+   "amount": 16000,
+   "kept": false
+  },
+  {
+   "client": "Rafiq Rizvi Traders",
+   "said": "2026-11-20",
+   "due": "2026-11-25",
+   "amount": 33000,
+   "kept": false
+  },
+  {
+   "client": "Hassan Lodhi Super Store",
+   "said": "2026-11-23",
+   "due": "2026-11-27",
+   "amount": 11000,
+   "kept": true
+  },
+  {
+   "client": "Yousuf Paracha Cash & Carry",
+   "said": "2026-11-25",
+   "due": "2026-11-26",
+   "amount": 37000,
+   "kept": false
+  },
+  {
+   "client": "Bilal Malik General Store",
+   "said": "2026-11-24",
+   "due": "2026-11-25",
+   "amount": 30000,
+   "kept": false
+  },
+  {
+   "client": "Shahid Soomro & Sons",
+   "said": "2026-12-04",
+   "due": "2026-12-05",
+   "amount": 12000,
+   "kept": false
+  },
+  {
+   "client": "Junaid Rana Mart",
+   "said": "2026-11-27",
+   "due": "2026-12-01",
+   "amount": 29000,
+   "kept": false
+  },
+  {
+   "client": "Dilawar Gondal & Sons",
+   "said": "2026-11-21",
+   "due": "2026-11-24",
+   "amount": 38000,
+   "kept": false
+  },
+  {
+   "client": "Adnan Wazir Traders",
+   "said": "2026-12-04",
+   "due": "2026-12-11",
+   "amount": 25000,
+   "kept": false
+  },
+  {
+   "client": "Anwar Afridi Provision Store",
+   "said": "2026-11-23",
+   "due": "2026-11-25",
+   "amount": 22000,
+   "kept": true
+  },
+  {
+   "client": "Ghulam Tirmizi General Store",
+   "said": "2026-11-29",
+   "due": "2026-12-02",
+   "amount": 30000,
+   "kept": false
+  },
+  {
+   "client": "Dilawar Brohi Provision Store",
+   "said": "2026-11-20",
+   "due": "2026-11-21",
+   "amount": 15000,
+   "kept": false
+  },
+  {
+   "client": "Sohail Zardari Traders",
+   "said": "2026-11-29",
+   "due": "2026-12-03",
+   "amount": 19000,
+   "kept": false
+  },
+  {
+   "client": "Rehan Paracha Provision Store",
+   "said": "2026-12-04",
+   "due": "2026-12-06",
+   "amount": 14000,
+   "kept": false
+  },
+  {
+   "client": "Nasir Gondal Medical & General",
+   "said": "2026-11-22",
+   "due": "2026-11-29",
+   "amount": 9000,
+   "kept": true
+  },
+  {
+   "client": "Rizwan Leghari Super Store",
+   "said": "2026-12-03",
+   "due": "2026-12-06",
+   "amount": 34000,
+   "kept": false
+  },
+  {
+   "client": "Naveed Tirmizi Traders",
+   "said": "2026-12-04",
+   "due": "2026-12-08",
+   "amount": 12000,
+   "kept": false
+  },
+  {
+   "client": "Akram Durrani Mart",
+   "said": "2026-11-21",
+   "due": "2026-11-23",
+   "amount": 24000,
+   "kept": false
+  },
+  {
+   "client": "Imran Farooqi Traders",
+   "said": "2026-11-20",
+   "due": "2026-11-21",
+   "amount": 30000,
+   "kept": false
+  },
+  {
+   "client": "Babar Bangash & Sons",
+   "said": "2026-11-25",
+   "due": "2026-12-01",
+   "amount": 18000,
+   "kept": false
+  },
+  {
+   "client": "Khalid Rizvi Mart",
+   "said": "2026-12-04",
+   "due": "2026-12-08",
+   "amount": 30000,
+   "kept": false
+  },
+  {
+   "client": "Arif Khan Wholesale",
+   "said": "2026-11-30",
+   "due": "2026-12-02",
+   "amount": 25000,
+   "kept": false
+  },
+  {
+   "client": "Bilal Tirmizi Mart",
+   "said": "2026-12-04",
+   "due": "2026-12-10",
+   "amount": 6000,
+   "kept": true
+  },
+  {
+   "client": "Zahid Bukhari Cash & Carry",
+   "said": "2026-11-27",
+   "due": "2026-11-30",
+   "amount": 26000,
+   "kept": true
+  },
+  {
+   "client": "Anwar Leghari Traders",
+   "said": "2026-11-21",
+   "due": "2026-11-26",
+   "amount": 9000,
+   "kept": false
+  },
+  {
+   "client": "Kamran Chishti Provision Store",
+   "said": "2026-11-24",
+   "due": "2026-12-01",
+   "amount": 25000,
+   "kept": false
+  },
+  {
+   "client": "Usman Rind Store",
+   "said": "2026-12-01",
+   "due": "2026-12-05",
+   "amount": 31000,
+   "kept": true
+  },
+  {
+   "client": "Raees Ansari Super Store",
+   "said": "2026-11-30",
+   "due": "2026-12-01",
+   "amount": 33000,
+   "kept": false
+  },
+  {
+   "client": "Babar Gondal Medical & General",
+   "said": "2026-12-04",
+   "due": "2026-12-11",
+   "amount": 8000,
+   "kept": false
+  },
+  {
+   "client": "Salman Warsi Departmental Store",
+   "said": "2026-11-29",
+   "due": "2026-12-06",
+   "amount": 12000,
+   "kept": false
+  },
+  {
+   "client": "Yousuf Butt Medical & General",
+   "said": "2026-12-01",
+   "due": "2026-12-04",
+   "amount": 26000,
+   "kept": true
+  },
+  {
+   "client": "Rehan Tirmizi Store",
+   "said": "2026-11-24",
+   "due": "2026-11-26",
+   "amount": 28000,
+   "kept": true
+  },
+  {
+   "client": "Kamran Tareen Kiryana Store",
+   "said": "2026-11-25",
+   "due": "2026-11-28",
+   "amount": 18000,
+   "kept": false
+  },
+  {
+   "client": "Aamir Jamali Traders",
+   "said": "2026-11-20",
+   "due": "2026-11-22",
+   "amount": 9000,
+   "kept": false
+  },
+  {
+   "client": "Ismail Gondal General Store",
+   "said": "2026-12-02",
+   "due": "2026-12-05",
+   "amount": 34000,
+   "kept": false
+  },
+  {
+   "client": "Ghulam Mughal & Sons",
+   "said": "2026-11-30",
+   "due": "2026-12-07",
+   "amount": 28000,
+   "kept": false
+  },
+  {
+   "client": "Akram Afridi Traders",
+   "said": "2026-11-26",
+   "due": "2026-12-02",
+   "amount": 38000,
+   "kept": false
+  },
+  {
+   "client": "Talha Brohi Departmental Store",
+   "said": "2026-11-21",
+   "due": "2026-11-24",
+   "amount": 19000,
+   "kept": false
+  },
+  {
+   "client": "Usman Dahri Kiryana Store",
+   "said": "2026-11-23",
+   "due": "2026-11-28",
+   "amount": 39000,
+   "kept": false
+  },
+  {
+   "client": "Aamir Abbasi General Store",
+   "said": "2026-12-04",
+   "due": "2026-12-10",
+   "amount": 19000,
+   "kept": false
+  },
+  {
+   "client": "Nasir Hamdani Kiryana Store",
+   "said": "2026-11-30",
+   "due": "2026-12-07",
+   "amount": 27000,
+   "kept": false
+  },
+  {
+   "client": "Sajid Mirza Cash & Carry",
+   "said": "2026-11-28",
+   "due": "2026-12-01",
+   "amount": 30000,
+   "kept": false
+  },
+  {
+   "client": "Sajid Wazir General Store",
+   "said": "2026-11-25",
+   "due": "2026-12-02",
+   "amount": 14000,
+   "kept": true
+  },
+  {
+   "client": "Nabeel Wazir General Store",
+   "said": "2026-11-27",
+   "due": "2026-12-04",
+   "amount": 31000,
+   "kept": false
+  },
+  {
+   "client": "Obaid Saeedi & Sons",
+   "said": "2026-11-21",
+   "due": "2026-11-27",
+   "amount": 36000,
+   "kept": false
+  },
+  {
+   "client": "Khalid Durrani & Sons",
+   "said": "2026-11-23",
+   "due": "2026-11-24",
+   "amount": 14000,
+   "kept": true
+  },
+  {
+   "client": "Shahid Gilani Cash & Carry",
+   "said": "2026-11-30",
+   "due": "2026-12-01",
+   "amount": 38000,
+   "kept": false
+  },
+  {
+   "client": "Fahad Dogar General Store",
+   "said": "2026-11-24",
+   "due": "2026-11-25",
+   "amount": 26000,
+   "kept": true
+  },
+  {
+   "client": "Shakeel Lashari Medical & General",
+   "said": "2026-11-20",
+   "due": "2026-11-21",
+   "amount": 8000,
+   "kept": false
+  },
+  {
+   "client": "Arif Detho Kiryana Store",
+   "said": "2026-12-02",
+   "due": "2026-12-07",
+   "amount": 8000,
+   "kept": false
+  },
+  {
+   "client": "Bashir Farooqi Provision Store",
+   "said": "2026-11-29",
+   "due": "2026-12-03",
+   "amount": 28000,
+   "kept": true
+  },
+  {
+   "client": "Fahad Shah Kiryana Store",
+   "said": "2026-11-30",
+   "due": "2026-12-07",
+   "amount": 12000,
+   "kept": false
+  },
+  {
+   "client": "Zubair Durrani Wholesale",
+   "said": "2026-11-24",
+   "due": "2026-11-26",
+   "amount": 27000,
+   "kept": false
+  },
+  {
+   "client": "Rehan Hamdani General Store",
+   "said": "2026-12-01",
+   "due": "2026-12-05",
+   "amount": 16000,
+   "kept": false
+  },
+  {
+   "client": "Gulzar Zardari Medical & General",
+   "said": "2026-11-29",
+   "due": "2026-12-01",
+   "amount": 21000,
+   "kept": false
+  },
+  {
+   "client": "Waqar Ansari Cash & Carry",
+   "said": "2026-11-25",
+   "due": "2026-12-02",
+   "amount": 19000,
+   "kept": false
+  },
+  {
+   "client": "Sohail Bukhari Store",
+   "said": "2026-11-29",
+   "due": "2026-12-05",
+   "amount": 39000,
+   "kept": false
+  },
+  {
+   "client": "Ijaz Farooqi Departmental Store",
+   "said": "2026-11-29",
+   "due": "2026-11-30",
+   "amount": 35000,
+   "kept": false
+  },
+  {
+   "client": "Jalal Naqvi Traders",
+   "said": "2026-11-21",
+   "due": "2026-11-23",
+   "amount": 40000,
+   "kept": false
+  },
+  {
+   "client": "Akram Ansari Wholesale",
+   "said": "2026-11-20",
+   "due": "2026-11-25",
+   "amount": 29000,
+   "kept": false
+  },
+  {
+   "client": "Iqbal Tirmizi Store",
+   "said": "2026-11-27",
+   "due": "2026-11-28",
+   "amount": 30000,
+   "kept": false
+  },
+  {
+   "client": "Jalal Haideri Store",
+   "said": "2026-11-20",
+   "due": "2026-11-25",
+   "amount": 5000,
+   "kept": false
+  },
+  {
+   "client": "Tariq Wattoo Cash & Carry",
+   "said": "2026-11-28",
+   "due": "2026-11-29",
+   "amount": 7000,
+   "kept": false
+  },
+  {
+   "client": "Ghulam Yazdani Kiryana Store",
+   "said": "2026-12-02",
+   "due": "2026-12-09",
+   "amount": 39000,
+   "kept": true
+  },
+  {
+   "client": "Shahid Kazmi Traders",
+   "said": "2026-11-23",
+   "due": "2026-11-29",
+   "amount": 34000,
+   "kept": false
+  },
+  {
+   "client": "Ehsan Usmani Cash & Carry",
+   "said": "2026-11-23",
+   "due": "2026-11-28",
+   "amount": 18000,
+   "kept": false
+  },
+  {
+   "client": "Gulzar Rind Super Store",
+   "said": "2026-11-23",
+   "due": "2026-11-30",
+   "amount": 18000,
+   "kept": false
+  },
+  {
+   "client": "Farhan Dahri Mart",
+   "said": "2026-11-25",
+   "due": "2026-12-01",
+   "amount": 26000,
+   "kept": false
+  },
+  {
+   "client": "Noman Afridi General Store",
+   "said": "2026-11-21",
+   "due": "2026-11-28",
+   "amount": 31000,
+   "kept": true
+  }
+ ],
+ "llm_style_lines": 56,
+ "counts": {
+  "client_rows": 515,
+  "order_rows": 4526,
+  "invoices": 1761,
+  "chats": 500,
+  "chat_messages": 6308
+ }
+}

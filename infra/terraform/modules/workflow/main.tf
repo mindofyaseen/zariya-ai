@@ -65,16 +65,23 @@ locals {
       }
       Execute = {
         Type         = "Map", ItemsPath = "$.erps", MaxConcurrency = 4, ResultPath = "$.results"
-        ItemSelector = { "tenant.$" = "$.tenant", "job_id.$" = "$.job_id", "erp.$" = "$$.Map.Item.Value" }
+        ItemSelector = { "tenant.$" = "$.tenant", "job_id.$" = "$.job_id", "erp.$" = "$$.Map.Item.Value", chunk = 0, done_ops = 0 }
         ItemProcessor = {
           ProcessorConfig = { Mode = "INLINE" }
           StartAt         = "WriteToErp"
           States = {
+            # one time-boxed chunk of ERP writes; resumable (already-written records are skipped)
             WriteToErp = {
-              Type       = "Task", Resource = "arn:aws:states:::lambda:invoke", OutputPath = "$.Payload", End = true
-              Parameters = { FunctionName = var.worker_arn, Payload = { action = "execute", "tenant.$" = "$.tenant", "job_id.$" = "$.job_id", "erp.$" = "$.erp" } }
+              Type       = "Task", Resource = "arn:aws:states:::lambda:invoke", OutputPath = "$.Payload", Next = "MoreToWrite"
+              Parameters = { FunctionName = var.worker_arn, Payload = { action = "execute", "tenant.$" = "$.tenant", "job_id.$" = "$.job_id", "erp.$" = "$.erp", "chunk.$" = "$.chunk", "done_ops.$" = "$.done_ops" } }
               Retry      = local.retry
             }
+            MoreToWrite = {
+              Type    = "Choice"
+              Choices = [{ And = [{ Variable = "$.done", BooleanEquals = false }, { Variable = "$.chunk", NumericLessThan = 40 }], Next = "WriteToErp" }]
+              Default = "ErpDone"
+            }
+            ErpDone = { Type = "Succeed" }
           }
         }
         Catch = local.fail_catch, Next = "Finalize"

@@ -45,6 +45,8 @@ locals {
     ZARIYA_DEFAULT_ERPS           = var.default_erps
     ZARIYA_OWN_BUSINESS           = var.own_business
     ZARIYA_LLM_CACHE              = "0"
+    ZARIYA_DEMO_TENANT            = var.tenant_id
+    ZARIYA_ERP_WRITE_THREADS      = "4"
   }
 }
 
@@ -53,13 +55,17 @@ resource "random_password" "demo" {
   length  = 20
   special = false
 }
+resource "random_password" "session" { # signs short-lived judge sessions ("Demo shuru karein")
+  length  = 48
+  special = false
+}
 resource "aws_secretsmanager_secret" "demo_keys" {
   name       = "${var.name}/platform/demo-keys"
   kms_key_id = var.kms_key_arn
 }
 resource "aws_secretsmanager_secret_version" "demo_keys" {
   secret_id     = aws_secretsmanager_secret.demo_keys.id
-  secret_string = jsonencode({ keys = { (random_password.demo.result) = var.tenant_id } })
+  secret_string = jsonencode({ keys = { (random_password.demo.result) = var.tenant_id }, session_secret = random_password.session.result })
 }
 
 # ---------- IAM ----------
@@ -81,7 +87,7 @@ data "aws_iam_policy_document" "common" {
   }
   statement {
     sid       = "Table"
-    actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query"]
+    actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query"]
     resources = [var.table_arn]
   }
   statement {
@@ -268,4 +274,50 @@ output "state_machine_arn" { value = local.state_machine_arn }
 output "demo_key" {
   value     = random_password.demo.result
   sensitive = true
+}
+
+# ---------- EventBridge Scheduler: Subah ki report (08:00 PKT) + daily demo reset (04:00 PKT) ----------
+data "aws_iam_policy_document" "scheduler_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["scheduler.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.acct]
+    }
+  }
+}
+resource "aws_iam_role" "scheduler" {
+  name               = "${var.name}-scheduler"
+  assume_role_policy = data.aws_iam_policy_document.scheduler_assume.json
+}
+resource "aws_iam_role_policy" "scheduler" {
+  role = aws_iam_role.scheduler.id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [{ Sid = "InvokeWorker", Effect = "Allow",
+  Action = ["lambda:InvokeFunction"], Resource = [aws_lambda_function.worker.arn] }] })
+}
+locals {
+  schedules = {
+    "morning-report" = { cron = "cron(0 8 * * ? *)", action = "morning_report" }
+    "demo-reset"     = { cron = "cron(0 4 * * ? *)", action = "demo_reset" }
+  }
+}
+resource "aws_scheduler_schedule" "daily" {
+  for_each                     = local.schedules
+  name                         = "${var.name}-${each.key}"
+  schedule_expression          = each.value.cron
+  schedule_expression_timezone = "Asia/Karachi"
+  flexible_time_window { mode = "OFF" }
+  target {
+    arn      = aws_lambda_function.worker.arn
+    role_arn = aws_iam_role.scheduler.arn
+    input    = jsonencode({ action = each.value.action, tenant = var.tenant_id })
+    retry_policy {
+      maximum_retry_attempts = 2
+    }
+  }
 }

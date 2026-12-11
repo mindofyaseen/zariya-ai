@@ -6,6 +6,7 @@ Handles Pakistani SMB messiness: "4.5k", "Rs. 1,200/-", "do carton", "derh sau",
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from datetime import date, datetime
 from difflib import SequenceMatcher
 
@@ -119,6 +120,7 @@ def clean_display_name(name: str) -> str:
     return " ".join(w if w.isupper() and len(w) <= 4 else w.capitalize() for w in core)
 
 
+@lru_cache(maxsize=200_000)
 def phonetic_key(name: str) -> str:
     """Roman-Urdu tolerant key: Rasheed/Rashid/Rasheeed -> rashid; Muhammad/Mohammad/Muhammed -> mhmd."""
     s = name.lower()

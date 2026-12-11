@@ -1,6 +1,6 @@
 # 3-minute demo script
 
-**Before going on stage (T−10 min):** open the app (logged in), Odoo and ERPNext in three tabs, and close Odoo's "Customers" filter. Run `python scripts/e2e_cloud.py <url> <key> --no-migrate` once to warm the Lambdas and Bedrock. Have the QR code (`docs/qr-app.png`) on a slide.
+**Before going on stage (T−10 min):** open the app (https://main.dmu9vgoho7rgs.amplifyapp.com, press **Demo shuru karein**), Odoo and ERPNext in three tabs, and close Odoo's "Customers" filter. Run `python scripts/e2e_cloud.py <url> <key> --no-migrate` once to warm the Lambdas and Bedrock. Have the QR code (`docs/qr-app.png`) on a slide.
 
 | Time | Say | Do |
 |---|---|---|

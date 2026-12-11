@@ -102,6 +102,12 @@ module "web" {
   api_endpoint = module.api.api_endpoint
 }
 
+module "web_amplify" {
+  source       = "../../modules/web_amplify"
+  name         = var.name
+  api_endpoint = module.api.api_endpoint
+}
+
 module "observability" {
   source            = "../../modules/observability"
   name              = var.name

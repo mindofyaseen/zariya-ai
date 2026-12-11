@@ -37,6 +37,7 @@ class Party:
     aliases: list[str] = field(default_factory=list)
     provenance: list[Provenance] = field(default_factory=list)
     id: str = ""
+    credit_limit: float | None = None
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -88,6 +89,8 @@ class SalesDoc:
     paid: float = 0.0
     provenance: list[Provenance] = field(default_factory=list)
     id: str = ""
+    ref: str = ""  # invoice / parchi number as written in the source, if any
+    flags: list[str] = field(default_factory=list)  # e.g. "only_in_whatsapp", "mismatch"
 
     @property
     def total(self) -> float:
@@ -99,7 +102,7 @@ class SalesDoc:
 
     def __post_init__(self) -> None:
         if not self.id:
-            self.id = "S-" + _short_hash(json.dumps([self.party_id, self.date, [asdict(l) for l in self.lines]]))
+            self.id = "S-" + _short_hash(json.dumps([self.party_id, self.date, [asdict(l) for l in self.lines]] + ([self.ref] if self.ref else [])))
 
 
 @dataclass
@@ -110,6 +113,8 @@ class PurchaseDoc:
     paid: float = 0.0
     provenance: list[Provenance] = field(default_factory=list)
     id: str = ""
+    ref: str = ""
+    flags: list[str] = field(default_factory=list)
 
     @property
     def total(self) -> float:
@@ -117,7 +122,7 @@ class PurchaseDoc:
 
     def __post_init__(self) -> None:
         if not self.id:
-            self.id = "B-" + _short_hash(json.dumps([self.party_id, self.date, [asdict(l) for l in self.lines]]))
+            self.id = "B-" + _short_hash(json.dumps([self.party_id, self.date, [asdict(l) for l in self.lines]] + ([self.ref] if self.ref else [])))
 
 
 @dataclass
@@ -128,6 +133,7 @@ class Payment:
     direction: Literal["in", "out"] = "in"  # in = customer paid us
     provenance: list[Provenance] = field(default_factory=list)
     id: str = ""
+    flags: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -154,6 +160,16 @@ class CleaningAction:
 
 
 @dataclass
+class Promise:
+    """A customer's payment promise found in chat ("Friday ko de dunga")."""
+    party_id: str
+    said_on: str  # date the promise was made
+    due: str  # date promised
+    amount: float | None = None
+    provenance: list[Provenance] = field(default_factory=list)
+
+
+@dataclass
 class Dataset:
     parties: dict[str, Party] = field(default_factory=dict)
     items: dict[str, Item] = field(default_factory=dict)
@@ -164,6 +180,9 @@ class Dataset:
     openings: list[OpeningBalance] = field(default_factory=list)
     xray: list[CleaningAction] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    promises: list[Promise] = field(default_factory=list)
+    findings: list[dict] = field(default_factory=list)  # reconciliation: leakage / mismatch, with proofs
+    stats: dict[str, Any] = field(default_factory=dict)  # ingest stats (messages read by rules vs AI, ...)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -176,6 +195,9 @@ class Dataset:
             "openings": [asdict(o) for o in self.openings],
             "xray": [asdict(x) for x in self.xray],
             "warnings": self.warnings,
+            "promises": [asdict(p) for p in self.promises],
+            "findings": self.findings,
+            "stats": self.stats,
         }
 
     @classmethod
@@ -209,6 +231,11 @@ class Dataset:
             x = dict(x); x["provenance"] = prov(x.get("provenance"))
             ds.xray.append(CleaningAction(**x))
         ds.warnings = list(d.get("warnings", []))
+        for p in d.get("promises", []):
+            p = dict(p); p["provenance"] = prov(p.get("provenance"))
+            ds.promises.append(Promise(**p))
+        ds.findings = list(d.get("findings", []))
+        ds.stats = dict(d.get("stats", {}))
         return ds
 
 
