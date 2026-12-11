@@ -5,7 +5,7 @@
 | Time | Say | Do |
 |---|---|---|
 | 0:00–0:25 | "Pakistan ka karobar WhatsApp, Excel aur parchi pe chalta hai. ERP tab fail hota hai jab koi data type hi nahi karta. Pehle migration mein, phir roz." | Slide: a messy Excel + WhatsApp + parchi photo. |
-| 0:25–1:20 | "Al-Noor Traders (fictional) ka sara data yahan dalo." | **Migrate** → *Use sample files* (or a judge's edited Excel) → wait about 20 s → **Data X-ray**: health 48 → 86; show 3 fixes (Bilal Store merge, "4.5k" → 4500, "do carton" → 2 ctn), each citing its source cell or line. "Approve ke baghair ERP mein kuch nahi likha jata." → **Approve**. |
+| 0:25–1:20 | "Al-Noor Traders (fictional) ka sara data yahan dalo." | **Migrate** → *Use sample files* (or a judge's edited Excel) → wait about 20 s → **Data X-ray**: health 51 → 94; show 3 fixes (Bilal Store merge, "4.5k" → 4500, "do carton" → 2 ctn), each citing its source cell or line. "Approve ke baghair ERP mein kuch nahi likha jata." → **Approve**. |
 | 1:20–1:45 | "Ek hi data, do ERPs, apni apni shakal mein." | Job done → open the **Odoo** link and the **ERPNext** link side by side (same customer, same receivable). |
 | 1:45–2:15 | "Ab roz ka kaam: staff bas WhatsApp karta hai." | **Sync** → type (or the judge types) *"Rashid ko 10 Dalda 5kg diye 2650 ke rate pe, 2000 cash mila"* → draft entry → **Approve** → trust score updates → the record appears in the ERP. Optional: upload a parchi photo. |
 | 2:15–2:45 | "Malik sawal poochta hai, apni zaban mein." | **Ask** → *"sab se zyada udhaar kis pe hai?"* → answer + chart + source links. "Number LLM nahi banata, code ERP se nikalta hai." |

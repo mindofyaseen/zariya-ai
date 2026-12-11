@@ -46,6 +46,15 @@ def run(script: str, iid: str) -> str:
             return r["Status"] + "\n" + r["StandardOutputContent"][-1500:] + r["StandardErrorContent"][-1500:]
 
 
+def clear_tenant_state(tenant: str = "demo-karachi-traders") -> None:
+    """ERP ids in the link map and the master list are only valid for the ERP databases we just wiped."""
+    bucket = f"unseen-uploads-{boto3.client('sts').get_caller_identity()['Account']}"
+    s3 = boto3.client("s3", region_name=REGION)
+    for key in ("links/odoo.json", "links/erpnext.json", "master/dataset.json"):
+        s3.delete_object(Bucket=bucket, Key=f"tenants/{tenant}/{key}")
+    print("tenant link map + master cleared")
+
+
 def main() -> None:
     which = [a.strip("-") for a in sys.argv[1:]] or ["odoo", "erpnext"]
     ec2 = boto3.client("ec2", region_name=REGION)
@@ -53,6 +62,7 @@ def main() -> None:
                                  )["Reservations"][0]["Instances"][0]["InstanceId"]
     for name in which:
         print(name, "->", run(ODOO if name == "odoo" else ERPNEXT, iid))
+    clear_tenant_state()
     time.sleep(20)
     subprocess.run([sys.executable, __file__.replace("reset_demo.py", "bootstrap_erps.py"),
                     "https://odoo-18-206-33-15.sslip.io", "https://erpnext-18-206-33-15.sslip.io"], check=True)

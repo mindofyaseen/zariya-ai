@@ -28,3 +28,6 @@ Nova instead of Claude (form pending) · WhatsApp-style chat, not a real number 
 
 ## After the hackathon
 Stop the ERP EC2 instance (`t3.xlarge`) when it is not needed, to save cost.
+
+## Last verification (cloud, 2026-12-11)
+Fresh ERPs → sample migration: health 51 → 94; plan-hash tamper returns 403; **Odoo 42 ok / 0 errors, ERPNext 42 ok / 0 errors**; receivables identical in both (Rs 383,680, 5 customers); Ask ~1 s; off-topic refused; Sync "2000 cash mila" counted once.

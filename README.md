@@ -27,7 +27,7 @@ Most Pakistani wholesalers and retailers run on a WhatsApp group, an Excel file 
 
 | | Capability | What the owner sees |
 |---|---|---|
-| 1 | **Migrate** | Drop in the Excel books, a WhatsApp chat export and photos of parchis. Zariya shows a **Data X-ray**: a health score (e.g. 48 → 86) and *every* fix it made, each with before/after, the reason and the exact source cell, line or photo line. Nothing is written until the owner approves the plan. The approval is bound to a hash of that exact plan. |
+| 1 | **Migrate** | Drop in the Excel books, a WhatsApp chat export and photos of parchis. Zariya shows a **Data X-ray**: a health score (sample books: 51 → 94) and *every* fix it made, each with before/after, the reason and the exact source cell, line or photo line. Nothing is written until the owner approves the plan. The approval is bound to a hash of that exact plan. |
 | 2 | **Daily Sync** | Staff keep using WhatsApp: *"Rashid ko 10 Dalda 5kg diye, 2000 cash mila"*. Zariya turns the message into a draft ERP entry. In **shadow mode** the owner approves each entry, and a **trust score** tracks how often Zariya was right. Money entries are always flagged for review. |
 | 3 | **Ask** | *"Sab se zyada udhaar kis ka hai?"* gets an answer in Roman Urdu with a chart and links to the source records. **The numbers are computed in code from the ERP**; the model only picks which query to run. |
 | 4 | **Many ERPs** | The same canonical data is written to **Odoo and ERPNext side by side**. Connectors also exist for 7 SaaS ERPs (see [ERP support](#erp-support-honest-depth)). |
@@ -126,7 +126,7 @@ terraform output app_url && terraform output -raw demo_key
 python scripts/e2e_cloud.py "$(terraform output -raw app_url)" "$(terraform output -raw demo_key)"
 ```
 
-Use `scripts/reset_demo.py` to wipe both demo ERPs and set them up again (company, wizard, API keys) over SSM.
+Use `scripts/reset_demo.py` to wipe both demo ERPs over SSM, clear the tenant link map and master list, and set the ERPs up again (company, wizard, API keys).
 
 ## Repo map
 
