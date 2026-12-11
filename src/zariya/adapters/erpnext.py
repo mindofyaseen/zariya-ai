@@ -101,7 +101,11 @@ class ERPNextAdapter(ERPAdapter):
         name = UOMS.get(canon, "Nos")
         if name not in self._uoms:
             if not self.find("UOM", [["name", "=", name]]):
-                self.insert("UOM", {"uom_name": name, "must_be_whole_number": 0})
+                try:
+                    self.insert("UOM", {"uom_name": name, "must_be_whole_number": 0})
+                except http.HttpError as e:  # another writer thread created it first
+                    if "DuplicateEntryError" not in str(e) and "409" not in str(e):
+                        raise
             self._uoms.add(name)
         return name
 

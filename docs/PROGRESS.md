@@ -1,6 +1,6 @@
 # Zariya AI: PROGRESS
 
-_Last update: 2026-12-11 ~18:15 PKT. Deadline: Sat 12 Dec, 09:00 PKT (target 08:30)._
+_Last update: 2026-12-11 ~18:25 PKT. Deadline: Sat 12 Dec, 09:00 PKT (target 08:30)._
 
 ## ⏳ Waiting for Yaseen
 1. **Submit the Anthropic use-case form** (Bedrock console → Model access → Anthropic). Until then the app runs on Amazon Nova; after approval it switches to Claude with no deploy.
@@ -31,3 +31,6 @@ Nova instead of Claude (form pending) · WhatsApp is simulated in-app · SaaS co
 
 ## After the hackathon
 Stop the ERP EC2 instance (`t3.xlarge`) when not needed.
+
+## Last verification (cloud via Amplify, 500-customer set, 2026-12-11 ~18:20 PKT)
+Judge session → parse 42 s (2,939 messages by rules, 53 by AI) → plan 1,697 ops, health 70 → 99 → approve → chunked writes: **Odoo 1,689 ok / 0 errors; ERPNext 1,600 ok / 3 errors** (UOM race between writer threads; fixed and deployed) → findings: 84 leakage (Rs 969,750), 67 mismatches, 131 payments not in books → 25 reminder drafts → morning report built. Total ~6 min.
