@@ -25,8 +25,8 @@ from .common import adapter, jlog, load_links, load_master, merge_master, save_l
 
 _PKG_SAMPLES = Path(__file__).resolve().parents[1] / "samples"  # copied in at build time
 _REPO_SAMPLES = Path(__file__).resolve().parents[3] / "sample_data"
-SAMPLE_SETS = {"small": "al_noor_traders", "500": "al_noor_full_500", "5000": "al_noor_full_5000", "bilal": "bilal_store_network"}
-DEMO_TENANTS = [t for t in os.environ.get("ZARIYA_DEMO_TENANTS", f"{config.DEMO_TENANT},demo-bilal-store").split(",") if t]
+SAMPLE_SETS = {"small": "al_noor_traders", "500": "al_noor_full_500", "5000": "al_noor_full_5000", "bilal": "bilal_store_network", "madina": "madina_electric"}
+DEMO_TENANTS = [t for t in os.environ.get("ZARIYA_DEMO_TENANTS", f"{config.DEMO_TENANT},demo-bilal-store,demo-madina-electric").split(",") if t]
 
 
 def sample_dir(name: str) -> Path:
@@ -187,6 +187,7 @@ ROUTES: list[tuple[str, str, tuple, str, str]] = [
     ("GET", "/api/guardrails/events", BIZ_READ, "Which guardrail layer stopped what (PII masked)", "guardrails"),
     ("GET", "/api/audit", BIZ_READ, "Audit log of this business", "guardrails"),
     ("GET", "/api/admin/overview", (A, V), "Platform dashboard: every business's health, money found, usage, cost", "admin"),
+    ("GET", "/api/admin/dr", (A, V), "Disaster recovery status: both web front doors, DynamoDB PITR, S3 versioning, ERP snapshots", "admin"),
     ("GET", "/api/admin/tenants", (A, V), "All businesses", "admin"),
     ("POST", "/api/admin/tenants", (A,), "Create a business (returns its first owner key once)", "admin"),
     ("GET", "/api/admin/tenants/{tenant}", (A, V), "One business in detail", "admin"),
@@ -747,6 +748,9 @@ def admin_route(method: str, path: str, body: dict, actor: str, role: str, query
     m = re.match
     if method == "GET" and path == "/api/admin/overview":
         return resp(200, overview(st))
+    if method == "GET" and path == "/api/admin/dr":
+        from .. import dr
+        return resp(200, dr.status())
     if method == "GET" and path == "/api/admin/tenants":
         return resp(200, {"tenants": platform.list_tenants(st)})
     if method == "POST" and path == "/api/admin/tenants":

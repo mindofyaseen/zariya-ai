@@ -80,7 +80,16 @@ def validate_events(events: Any) -> list[dict]:
         if not isinstance(e, dict) or e.get("kind") not in EVENT_KINDS or e.get("kind") == "none":
             continue
         e["confidence"] = float(min(1, max(0, e.get("confidence", 0.5) or 0.5)))
-        e["lines"] = [l for l in (e.get("lines") or []) if isinstance(l, dict) and str(l.get("item", "")).strip()][:50]
+        lines, seen = [], set()
+        for l in (e.get("lines") or [])[:50]:
+            if not isinstance(l, dict) or not str(l.get("item", "")).strip():
+                continue
+            key = tuple(str(l.get(k) or "").strip().lower() for k in ("item", "qty", "unit", "rate"))
+            if key in seen:  # the model sometimes repeats a line of ONE message: never count goods twice
+                continue
+            seen.add(key)
+            lines.append(l)
+        e["lines"] = lines
         for k in ("party", "amount", "paid", "date", "note"):
             if e.get(k) is not None:
                 e[k] = str(e[k])[:200]
@@ -114,11 +123,31 @@ def rule_extract(lines: list[tuple[int, str]]) -> list[dict]:
     return events
 
 
-def _drop_double_payments(events: list[dict]) -> list[dict]:
-    """'10 Dalda diye, 2000 cash mila' is ONE sale with paid=2000, not a sale plus a separate payment.
-    Drop a payment_in that repeats the paid amount of a sale to the same party in the same batch."""
+# "Monday ko 10 hazar denge" / "budh ko 40,000 kar dunga" is a PROMISE (future), not money received
+_PROMISE = re.compile(r"(?i)\b(dunga|dungi|doonga|denge|dengay|dega|degi|karunga|karenge|kar dunga|kar denge|bhejunga|bhejenge|bhej dunga|bhej denge|de dunga|de denge|will pay|will send)\b")
+_DONE = re.compile(r"(?i)\b(diye|diya|di|de diye|kar diye|kar diya|bhej diye|bhej diya|bheje|mil gaye|mil gaya|mila|jama|wasool|received|transfer kar|sent)\b")
+
+
+def _drop_double_payments(events: list[dict], line_lookup: dict | None = None) -> list[dict]:
+    """Deterministic checks on what the model calls a payment:
+    - '10 Dalda diye, 2000 cash mila' is ONE sale with paid=2000, not a sale plus a separate payment
+    - a payment on the same line as a sale/purchase is that bill's total ("rawana kar diya, bill 72,500")
+    - a future promise ("Monday ko 10 hazar denge") is not a payment"""
     paid = {((e.get("party") or "").strip().lower(), parse_number(e.get("paid"))) for e in events if e.get("kind") == "sale" and parse_number(e.get("paid"))}
-    return [e for e in events if not (e.get("kind") == "payment_in" and ((e.get("party") or "").strip().lower(), parse_number(e.get("amount"))) in paid)]
+    goods_lines = {int(e.get("source_line", -1)) for e in events if e.get("kind") in ("sale", "purchase")}
+    out = []
+    for e in events:
+        if e.get("kind") in ("payment_in", "payment_out"):
+            if e["kind"] == "payment_in" and ((e.get("party") or "").strip().lower(), parse_number(e.get("amount"))) in paid:
+                continue
+            n = int(e.get("source_line", -1))
+            if n in goods_lines and not parse_number(e.get("paid")):
+                continue
+            raw = (line_lookup or {}).get(n, ("", ""))[1]
+            if raw and _PROMISE.search(raw) and not _DONE.search(raw):
+                continue
+        out.append(e)
+    return out
 
 
 # ------------------------------------------------------------------ events -> canonical
@@ -127,7 +156,7 @@ def events_to_dataset(events: list[dict], line_lookup: dict[int, tuple[str, str]
     """line_lookup: line_no -> (date_iso, raw_text). Builds canonical docs with provenance."""
     ds = ds or Dataset()
     res = Resolver.for_ds(ds)
-    events = _drop_double_payments(events)
+    events = _drop_double_payments(events, line_lookup)
     for e in events:
         n = int(e.get("source_line", 0))
         d_iso, raw = line_lookup.get(n, (default_date, ""))

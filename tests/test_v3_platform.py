@@ -301,3 +301,70 @@ def test_iphone_zip_export_name_gives_the_customer():
     from zariya.parsers.client_chat import counterpart_from_filename
     assert counterpart_from_filename("WhatsApp_Chat_-_Haji_Rafiq___Sons.zip") == "Haji Rafiq Sons"
     assert counterpart_from_filename("_chat.txt") is None
+
+
+def test_same_delivery_in_two_chats_is_counted_once():
+    from zariya.canonical import Dataset, DocLine, Item, Party, Provenance, SalesDoc
+    from zariya.reconcile import reconcile
+    ds = Dataset()
+    p, q, i = Party("Haji Rafiq & Sons", roles=["customer"]), Party("Kashif Electric", roles=["customer"]), Item("Fast Cable 7/29", uom="pcs")
+    ds.parties = {p.id: p, q.id: q}
+    ds.items = {i.id: i}
+    pv = lambda src, f: [Provenance(src, f, "line 1", "x")]  # noqa: E731
+    ds.sales = [SalesDoc(p.id, "2026-12-03", [DocLine(i.id, 4, "pcs", 14500)], provenance=pv("excel", "khata.xlsx")),
+                SalesDoc(p.id, "2026-12-03", [DocLine(i.id, 5, "pcs", 14500)], provenance=pv("whatsapp", "staff.txt")),
+                SalesDoc(p.id, "2026-12-03", [DocLine(i.id, 5, "pcs", 14500)], provenance=pv("whatsapp", "haji.zip")),
+                SalesDoc(q.id, "2026-12-10", [DocLine(i.id, 1, "pcs", 9500)], provenance=pv("excel", "khata.xlsx")),
+                SalesDoc(q.id, "2026-12-05", [DocLine(i.id, 2, "pcs", 9500)], provenance=pv("whatsapp", "staff.txt")),
+                SalesDoc(q.id, "2026-12-05", [DocLine(i.id, 2, "pcs", 9500)], provenance=pv("photo", "parchi.png"))]
+    out = reconcile(ds)
+    assert out["mismatch"] == 1 and out["leakage"] == 1 and out["leakage_amount"] == 19000
+    galti = next(f for f in ds.findings if f["kind"] == "mismatch")
+    assert len(galti["proofs"]) == 3  # book + both chats
+
+
+def test_split_book_rows_match_one_chat_line_and_llm_repeat_is_dropped():
+    from zariya.canonical import Dataset, DocLine, Item, Party, Provenance, SalesDoc
+    from zariya.extract.events import validate_events
+    from zariya.reconcile import reconcile
+    ev = validate_events([{"kind": "sale", "source_line": 4, "lines": [{"item": "Philips LED 18W", "qty": "6", "unit": "darjan", "rate": "2400"},
+                                                                       {"item": "Philips LED 18W", "qty": "6", "unit": "darjan", "rate": "2400"}]}])
+    assert len(ev[0]["lines"]) == 1
+    ds = Dataset()
+    p, i = Party("Gulberg Lights", roles=["customer"]), Item("Philips Led 18W", uom="dozen")
+    ds.parties, ds.items = {p.id: p}, {i.id: i}
+    pv = lambda src: [Provenance(src, "f", "line 1", "x")]  # noqa: E731
+    ds.sales = [SalesDoc(p.id, "2026-12-01", [DocLine(i.id, 2, "dozen", 2400), DocLine(i.id, 4, "dozen", 2400)], provenance=pv("excel")),
+                SalesDoc(p.id, "2026-12-01", [DocLine(i.id, 6, "dozen", 2400)], provenance=pv("whatsapp"))]
+    out = reconcile(ds)
+    assert out["mismatch"] == 0 and out["leakage"] == 0 and out["matched"] == 1
+
+
+def test_promise_and_bill_total_are_not_payments():
+    from zariya.extract.events import events_to_dataset
+    lookup = {1: ("2026-12-09", "Imran: Gulberg Lights wale keh rahe hain Monday ko 10 hazar denge"),
+              2: ("2026-12-03", "Madina: Haji sahab 5 coil Fast Cable 7/29 14,500 wala rawana kar diya, bill 72,500"),
+              3: ("2026-12-07", "Usman: 15 hazar online bhej diye hain, baqi agle hafte")}
+    ev = [{"kind": "payment_in", "party": "Gulberg Lights", "amount": "10 hazar", "source_line": 1, "confidence": 0.8},
+          {"kind": "sale", "party": "Haji Rafiq", "lines": [{"item": "Fast Cable 7/29", "qty": "5", "unit": "coil", "rate": "14,500"}], "source_line": 2, "confidence": 0.9},
+          {"kind": "payment_out", "party": "Haji Rafiq", "amount": "72,500", "source_line": 2, "confidence": 0.6},
+          {"kind": "payment_in", "party": "Usman", "amount": "15 hazar", "source_line": 3, "confidence": 0.8}]
+    ds = events_to_dataset(ev, lookup, "whatsapp", "chat.txt")
+    assert [p.amount for p in ds.payments] == [15000] and len(ds.sales) == 1
+
+
+def test_aaj_and_kal_are_dates():
+    from datetime import date
+    from zariya.ask import resolve_dates
+    t = date(2026, 12, 11)
+    assert resolve_dates("aaj kitni sale hui?", t) == {"date_from": "2026-12-11", "date_to": "2026-12-11"}
+    assert resolve_dates("kal kitna cash aaya?", t) == {"date_from": "2026-12-10", "date_to": "2026-12-10"}
+
+
+def test_links_reset_when_erp_instance_changes(tmp_path, monkeypatch):
+    from zariya.service.common import load_links, save_links
+    from zariya.store import Store
+    st = Store(local_dir=str(tmp_path))
+    save_links(st, "demo-links-test", "odoo", {"P-1": {"erp": "odoo", "model": "res.partner", "id": 7}}, "https://o|madina")
+    assert load_links(st, "demo-links-test", "odoo", "https://o|madina")  # same database: keep
+    assert load_links(st, "demo-links-test", "odoo", "https://o|madina2") == {}  # database replaced/restored: write again

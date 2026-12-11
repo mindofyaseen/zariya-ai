@@ -113,9 +113,9 @@ def resolve_dates(q: str, today: date) -> dict:
         return {"date_from": (today - timedelta(days=today.weekday() + 7)).isoformat(), "date_to": (today - timedelta(days=today.weekday() + 1)).isoformat()}
     if re.search(r"is haft|this week", s):
         return {"date_from": (today - timedelta(days=today.weekday())).isoformat(), "date_to": today.isoformat()}
-    if re.search(r"aaj|today", s):
+    if re.search(r"\baaj\b|today", s):
         return {"date_from": today.isoformat(), "date_to": today.isoformat()}
-    if re.search(r"kal|yesterday", s):
+    if re.search(r"\bkal\b|yesterday", s):
         y = (today - timedelta(days=1)).isoformat()
         return {"date_from": y, "date_to": y}
     months = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"], 1)}

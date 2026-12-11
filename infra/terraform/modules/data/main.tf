@@ -25,7 +25,7 @@ resource "aws_dynamodb_table" "main" {
     enabled     = true
     kms_key_arn = var.kms_key_arn
   }
-  deletion_protection_enabled = false
+  deletion_protection_enabled = true # disaster recovery: the table cannot be deleted by mistake (PITR keeps 35 days)
 }
 
 output "table_name" { value = aws_dynamodb_table.main.name }

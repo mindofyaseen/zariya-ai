@@ -1627,6 +1627,32 @@
     }
    }
   },
+  "/api/admin/dr": {
+   "get": {
+    "summary": "Disaster recovery status: both web front doors, DynamoDB PITR, S3 versioning, ERP snapshots",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
   "/api/admin/tenants": {
    "get": {
     "summary": "All businesses",
@@ -1844,6 +1870,19 @@
     }
    }
   },
+  "/api/health": {
+   "get": {
+    "summary": "public",
+    "tags": [
+     "public"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
   "/api/demo/session": {
    "post": {
     "summary": "public",
@@ -1858,19 +1897,6 @@
    }
   },
   "/api/openapi.json": {
-   "get": {
-    "summary": "public",
-    "tags": [
-     "public"
-    ],
-    "responses": {
-     "200": {
-      "description": "OK"
-     }
-    }
-   }
-  },
-  "/api/health": {
    "get": {
     "summary": "public",
     "tags": [

@@ -86,12 +86,26 @@ def ingest(store: Store, tenant: str, keys: list[str], use_llm: bool = True) -> 
     return ds, reports
 
 
-def load_links(store: Store, tenant: str, erp: str) -> dict:
-    return store.get_blob(tenant, f"links/{erp}.json") or {}
+def erp_target(a) -> str:
+    """Which ERP instance the links point into (server + database/company). If the business connects a
+    different instance, or the ERP is restored from an older backup, the old links are no longer valid."""
+    return "|".join(str(getattr(a, k, "") or "") for k in ("url", "db", "company_id", "realm_id", "organization_id", "tenant_id"))
 
 
-def save_links(store: Store, tenant: str, erp: str, links: dict) -> None:
+def load_links(store: Store, tenant: str, erp: str, target: str | None = None) -> dict:
+    links = store.get_blob(tenant, f"links/{erp}.json") or {}
+    if target is not None and links:
+        saved = (store.get_blob(tenant, f"links/{erp}.target.json") or {}).get("target")
+        if saved is not None and saved != target:
+            jlog("links_reset", tenant=tenant, erp=erp, reason="ERP instance changed", dropped=len(links))
+            return {}
+    return links
+
+
+def save_links(store: Store, tenant: str, erp: str, links: dict, target: str | None = None) -> None:
     store.put_blob(tenant, f"links/{erp}.json", links)
+    if target is not None:
+        store.put_blob(tenant, f"links/{erp}.target.json", {"target": target})
 
 
 def load_master(store: Store, tenant: str) -> Dataset:

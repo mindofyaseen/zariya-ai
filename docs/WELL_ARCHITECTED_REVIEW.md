@@ -36,3 +36,13 @@ Mini-review against the six pillars (the full aws-well-architected-review skill 
 | Performance Efficiency | Insights cached 30 s per warm Lambda; ERPNext reads paged; agent capped at 6 steps and 5,000 chars per tool result. | Admin overview reads every business (N queries). | Fine at demo scale; pre-aggregate per business later. |
 | Cost Optimization | Dolibarr added with no new resource; estimated cost per business shown in the admin view (~$0.03 so far). | Estimates, not billing data. | Labelled as estimate; Cost Explorer is the truth. |
 | Sustainability | Rules first, LLM only where needed; fallback models use deterministic wording (fewer tokens). | ERP host 24/7. | Stop after the hackathon. |
+
+## Review — 2026-12-11 night (case study + disaster recovery)
+| Pillar | Status | Risk | Fix / accepted |
+|---|---|---|---|
+| Reliability | Two web front doors; DynamoDB PITR + deletion protection; S3 versioning; daily ERP snapshots (DLM, keep 7); DR status API + runbook | Single region; snapshots are crash-consistent; one ERP host | Accepted for hackathon; cross-region copy + nightly DB dumps on roadmap |
+| Security | Per-business Odoo database; keys in `#fragment` links never reach servers; DR IAM is describe-only (ec2:DescribeSnapshots needs `*`) | Shared Odoo server/admin user across 2 businesses | Accepted; per-tenant ERP hosts in the tenant-scale plan |
+| Operational excellence | Links stamped with the ERP instance; scripts for adding a business database | Manual SSM scripts on the host | Captured in `scripts/erp_host/`; documented in runbook |
+| Performance efficiency | No change | — | — |
+| Cost optimization | Snapshots ~$1-2/month; no new always-on resources | EC2 ~ $4/day while running | Stop the host after the hackathon |
+| Sustainability | Incremental snapshots, 7-day retention | — | — |

@@ -90,7 +90,9 @@ class OdooAdapter(ERPAdapter):
         return self._fields_cache[model]
 
     def link(self, model: str, rid: int) -> str:
-        return f"{self.url}/odoo/{model}/{rid}" if model else self.url
+        # one Odoo server can hold one database per business: the link must open THIS business's database
+        q = f"?db={self.db}"
+        return f"{self.url}/odoo/{model}/{rid}{q}" if model else f"{self.url}/web/login{q}"
 
     def _ref(self, model: str, rid: int, label: str) -> ErpRef:
         return ErpRef("odoo", model, str(rid), self.link(model, rid), label)

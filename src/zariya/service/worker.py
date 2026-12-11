@@ -10,7 +10,7 @@ import os
 from .. import config, context, platform
 from ..migration import apply_cutover, build_plan, default_cutover, execute, unique_ids, xray_report
 from ..store import default_store
-from .common import adapter, ingest, jlog, load_links, load_master, merge_master, save_links, save_master
+from .common import adapter, erp_target, ingest, jlog, load_links, load_master, merge_master, save_links, save_master
 
 store = None
 
@@ -64,7 +64,7 @@ def insights(ds) -> dict:
                                      ("leakage", "mismatch", "payment_not_in_books")}}}
 
 
-DEMO_TENANTS = [t for t in os.environ.get("ZARIYA_DEMO_TENANTS", f"{config.DEMO_TENANT},demo-bilal-store").split(",") if t]
+DEMO_TENANTS = [t for t in os.environ.get("ZARIYA_DEMO_TENANTS", f"{config.DEMO_TENANT},demo-bilal-store,demo-madina-electric").split(",") if t]
 
 
 def handler(event, lambda_context=None):
@@ -182,10 +182,11 @@ def _run(action, tenant, event, st, context_=None):
                 except Exception:  # progress is cosmetic; never fail a write because of it
                     pass
 
-        res = execute(ds, lambda: adapter(tenant, erp), on_progress=on_progress, existing_links=load_links(st, tenant, erp),
+        target = erp_target(adapter(tenant, erp))
+        res = execute(ds, lambda: adapter(tenant, erp), on_progress=on_progress, existing_links=load_links(st, tenant, erp, target),
                       threads=min(config.ERP_WRITE_THREADS, _max_threads(erp)), deadline=deadline,
-                      checkpoint=lambda links: save_links(st, tenant, erp, links), checkpoint_every=200)
-        save_links(st, tenant, erp, res["links"])
+                      checkpoint=lambda links: save_links(st, tenant, erp, links, target), checkpoint_every=200)
+        save_links(st, tenant, erp, res["links"], target)
         bizctx.add_usage("erp_writes", res["summary"]["ok"])
         prev = st.get_blob(tenant, f"jobs/{job['id']}/result_{erp}.json") if event.get("chunk") else None
         merged = _merge_results(prev, res)

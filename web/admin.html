@@ -26,10 +26,14 @@
   or admin key <input id="key" type="password" size="30"> <button id="go">Open</button>
 </p>
 <div id="out"></div>
+<h3>Disaster recovery</h3>
+<div id="dr" class="note">Open the dashboard to see it.</div>
 <h3>Selected business</h3>
 <pre id="detail">Click a business.</pre>
 <script>
 const API = (window.ZARIYA_CONFIG && window.ZARIYA_CONFIG.api) || "";
+const LINK_KEY = new URLSearchParams(location.hash.slice(1)).get("key");  // one-click "#key=..." link
+if (LINK_KEY) { sessionStorage.setItem("zariya_admin_key", LINK_KEY); history.replaceState(null, "", location.pathname); }
 let KEY = sessionStorage.getItem("zariya_admin_key") || "";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const rs = n => "Rs " + Math.round(n || 0).toLocaleString("en-PK");
@@ -64,10 +68,26 @@ async function load() {
       <td>${rs(b.money_found)}</td><td>${b.pending_approvals}</td><td>${b.guardrail_blocks}</td>
       <td>$${b.usage.est_cost_usd}</td></tr>`).join("")}</table>
     <p class="note">${esc(o.note)}</p>`;
+    loadDr();
     out.querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = async () => {
       document.getElementById("detail").textContent = JSON.stringify(await api("/api/admin/tenants/" + tr.dataset.id), null, 2);
     });
   } catch (e) { out.textContent = "Error: " + e.message; }
+}
+
+async function loadDr() {
+  const el = document.getElementById("dr");
+  try {
+    const d = await api("/api/admin/dr");
+    const L = d.layers, row = (name, l, what) => `<tr><td><b>${name}</b></td><td class="${l.ok ? "green" : "red"}">${l.ok ? "OK" : "CHECK"}</td><td>${what}</td><td>${esc(l.rpo)}</td><td>${esc(l.rto)}</td></tr>`;
+    el.innerHTML = `<table><tr><th>Layer</th><th>Status</th><th>Protection</th><th>Data loss (RPO)</th><th>Back online (RTO)</th></tr>
+      ${row("Web app", L.web, L.web.doors.map(x => `${esc(x.name)}: ${x.ok ? "up" : "DOWN"} (${x.ms} ms) <a href="${esc(x.url)}" target="_blank">open</a>`).join("<br>"))}
+      ${row("App data (DynamoDB)", L.app_data, `PITR ${esc(L.app_data.pitr)}, restorable to ${esc(L.app_data.latest_restore)}; deletion protection ${L.app_data.deletion_protection ? "on" : "off"}`)}
+      ${row("Files (S3)", L.files, `versioning ${esc(L.files.versioning)}`)}
+      ${row("ERP host (Odoo, ERPNext, Dolibarr)", L.erp_host, `${L.erp_host.snapshots ?? 0} snapshots, latest ${esc(L.erp_host.latest || "-")}; ${esc(L.erp_host.schedule)}${L.erp_host.note ? " - " + esc(L.erp_host.note) : ""}`)}
+      ${row("Infrastructure", L.infrastructure, esc(L.infrastructure.how))}
+    </table><p class="note">Runbook: ${esc(d.runbook)}. Not covered yet: ${esc(d.not_covered)}</p>`;
+  } catch (e) { el.textContent = "DR status error: " + e.message; }
 }
 
 document.getElementById("go").onclick = () => { KEY = document.getElementById("key").value.trim(); sessionStorage.setItem("zariya_admin_key", KEY); load(); };

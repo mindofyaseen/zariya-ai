@@ -49,3 +49,20 @@ Short record of *why* things are the way they are. Newest first.
 - Dolibarr: `https://dolibarr-18-206-33-15.sslip.io` (install: `scripts/erp_host/dolibarr.sh` over `scripts/ssm_run.py`; key: `scripts/bootstrap_dolibarr.py`).
 - Admin page: `/admin.html` ("Judge view" gives a read-only platform session).
 - Known cloud artifact: in Al-Noor's chat "4,600 cash mil gaye" is read by the LLM as a separate receipt, so the network shows one extra payment difference on 06/11.
+
+## 2026-12-11 night: case study, disaster recovery, v4 plan (decisions by Yaseen)
+- **3 case-study businesses** (fictional): `demo-karachi-traders` Al-Noor (Odoo db `unseen` + ERPNext), `demo-bilal-store`
+  Bilal (Dolibarr), `demo-madina-electric` Madina Electric (Odoo db `madina`, its own database on the same server:
+  `scripts/erp_host/odoo_new_db.sh` + `scripts/bootstrap_odoo_business.py`; set up/verified by `scripts/setup_case_study.py`).
+  Odoo `dbfilter` now lists both databases; Caddy sends a first visit without `?db=` to `unseen`; adapter links always add `?db=`.
+- **Disaster recovery:** old CloudFront distribution KEPT as the standby front door (Amplify primary). New Terraform module
+  `backup` (DLM daily ERP-host snapshot 03:00 PKT, keep 7), DynamoDB deletion protection on, `GET /api/admin/dr` + admin panel,
+  runbook `docs/DISASTER_RECOVERY.md`. Region-level DR is roadmap (cost).
+- **Link map stamped with the ERP instance** (`links/<erp>.target.json`): a replaced/restored ERP database is rewritten, not skipped.
+- **Extraction guards (code, after the LLM):** promises ("denge/dunga") are not payments; a payment on the same line as a
+  sale/purchase is that bill's total; identical repeated lines in one event are dropped. Reconcile sums per-item quantities,
+  merges the same delivery seen in 2 sources into one leakage, and one Galti per book record (extra sources = extra proofs).
+- Fixed an old bug: `\b` in `ask.py` date regexes was a literal backspace, so "aaj"/"kal" never matched.
+- One-click links `#key=...` (fragment, never sent to a server) for the app and admin; the key is removed from the address bar.
+- Anthropic use-case form: skipped by Yaseen; Nova Pro stays the model.
+- **Planned, not built:** "Zariya Switch" ERP-to-ERP migration + integration, `docs/PLAN_V4_ERP_TO_ERP.md`. Wait for Yaseen's "proceed" after he tests.

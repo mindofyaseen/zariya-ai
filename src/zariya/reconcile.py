@@ -50,9 +50,11 @@ def reconcile(ds: Dataset) -> dict:
     by_party: dict[str, list[SalesDoc]] = defaultdict(list)
     for s in book_sales:
         by_party[s.party_id].append(s)
-    used: set[str] = set()
+    used: set[tuple[str, str]] = set()  # (book doc, source file): each file can confirm a book record once
     keep: list[SalesDoc] = []
     findings: list[dict] = []
+    mismatch_of: dict[str, dict] = {}  # book doc -> its Galti finding (a 2nd source with the same numbers is extra proof)
+    leaks: list[tuple[SalesDoc, dict]] = []  # chat/parchi-only deliveries, to merge the same delivery seen in 2 chats
     matched = 0
     for doc in ds.sales:
         if _is_book(doc):
@@ -60,8 +62,9 @@ def reconcile(ds: Dataset) -> dict:
             continue
         best, best_key = None, None
         items = {l.item_id for l in doc.lines}
+        src_file = doc.provenance[0].file if doc.provenance else ""
         for b in by_party.get(doc.party_id, []):
-            if b.id in used or _days(b.date, doc.date) > DATE_WINDOW_DAYS:
+            if (b.id, src_file) in used or _days(b.date, doc.date) > DATE_WINDOW_DAYS:
                 continue
             overlap = len(items & {l.item_id for l in b.lines}) / max(1, len(items | {l.item_id for l in b.lines}))
             amount_ok = b.total and abs(b.total - doc.total) <= AMOUNT_TOLERANCE * b.total
@@ -72,6 +75,13 @@ def reconcile(ds: Dataset) -> dict:
                 best, best_key = b, key
         party = ds.parties[doc.party_id].name
         if best is None:
+            same = next((f for d, f in leaks if d.party_id == doc.party_id and _days(d.date, doc.date) <= DATE_WINDOW_DAYS
+                         and abs(d.total - doc.total) <= AMOUNT_TOLERANCE * max(1, d.total)
+                         and d.provenance and doc.provenance and d.provenance[0].file != doc.provenance[0].file), None)
+            if same:  # the same delivery reported in two chats / a chat and a parchi: one leakage, two proofs
+                same["proofs"].extend(_proofs(doc.provenance))
+                matched += 1
+                continue
             if lo <= doc.date <= hi:
                 doc.flags.append("only_in_" + doc.provenance[0].source)
                 findings.append({"id": _fid("leak", doc.id), "kind": "leakage", "party_id": doc.party_id, "party": party,
@@ -79,13 +89,17 @@ def reconcile(ds: Dataset) -> dict:
                                  "summary": f"{party} ko {doc.date} ko Rs {doc.total:,.0f} ka maal gaya ({_source_name(doc)} mein), "
                                             f"lekin books mein iska bill nahi hai.",
                                  "proofs": _proofs(doc.provenance)})
+                leaks.append((doc, findings[-1]))
             keep.append(doc)
             continue
-        used.add(best.id)
+        used.add((best.id, src_file))
         matched += 1
         diffs = _line_diffs(ds, best, doc)
         best.provenance.extend(doc.provenance[:3])
-        if diffs:
+        prev = mismatch_of.get(best.id)
+        if diffs and prev and abs(prev["other_total"] - doc.total) <= AMOUNT_TOLERANCE * max(1, doc.total):
+            prev["proofs"].extend(_proofs(doc.provenance))  # same Galti confirmed by another source: one finding
+        elif diffs:
             best.flags.append("mismatch")
             findings.append({"id": _fid("mis", best.id, doc.id), "kind": "mismatch", "party_id": best.party_id, "party": party,
                              "date": best.date, "amount": round(doc.total - best.total, 2), "doc_id": best.id,
@@ -95,6 +109,7 @@ def reconcile(ds: Dataset) -> dict:
                                         f"Rs {doc.total:,.0f}. " + "; ".join(d["text"] for d in diffs),
                              "decision": "books value kept until the owner decides",
                              "proofs": _proofs(best.provenance[:1]) + _proofs(doc.provenance)})
+            mismatch_of[best.id] = findings[-1]
     ds.sales = keep
 
     pay_findings, pay_matched = _reconcile_payments(ds, lo, hi)
@@ -109,10 +124,27 @@ def reconcile(ds: Dataset) -> dict:
     return out
 
 
+class _Agg:
+    def __init__(self, qty: float, rate: float):
+        self.qty, self.rate = qty, rate
+
+
+def _per_item(lines) -> dict:
+    out: dict = {}
+    for l in lines:
+        a = out.get(l.item_id)
+        if a is None:
+            out[l.item_id] = _Agg(l.qty, l.rate)
+        else:  # quantity-weighted rate
+            tot = a.qty + l.qty
+            a.rate = (a.rate * a.qty + l.rate * l.qty) / tot if tot else a.rate
+            a.qty = tot
+    return out
+
+
 def _line_diffs(ds: Dataset, book: SalesDoc, other: SalesDoc) -> list[dict]:
     diffs = []
-    bl = {l.item_id: l for l in book.lines}
-    ol = {l.item_id: l for l in other.lines}
+    bl, ol = _per_item(book.lines), _per_item(other.lines)  # "do darjan" + "4 darjan" rows of one bill = 6 darjan
     for iid in sorted(set(bl) | set(ol)):
         name = ds.items[iid].name if iid in ds.items else iid
         b, o = bl.get(iid), ol.get(iid)

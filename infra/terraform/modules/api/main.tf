@@ -16,6 +16,11 @@ variable "own_business" {
   type    = string
   default = ""
 }
+variable "front_doors" {
+  type        = string
+  default     = ""
+  description = "name=url,... of every web front door (Amplify primary, CloudFront standby) for the DR status page"
+}
 variable "log_retention_days" {
   type    = number
   default = 30
@@ -46,9 +51,10 @@ locals {
     ZARIYA_OWN_BUSINESS           = var.own_business
     ZARIYA_LLM_CACHE              = "0"
     ZARIYA_DEMO_TENANT            = var.tenant_id
-    ZARIYA_DEMO_TENANTS           = "${var.tenant_id},demo-bilal-store"
+    ZARIYA_DEMO_TENANTS           = "${var.tenant_id},demo-bilal-store,demo-madina-electric"
     ZARIYA_ERP_WRITE_THREADS      = "4"
     ZARIYA_KMS_KEY_ARN            = var.kms_key_arn
+    ZARIYA_FRONT_DOORS            = var.front_doors
   }
 }
 
@@ -165,6 +171,21 @@ data "aws_iam_policy_document" "api_extra" {
     sid       = "AsyncPhoto"
     actions   = ["lambda:InvokeFunction"]
     resources = [aws_lambda_function.worker.arn]
+  }
+  statement { # disaster-recovery status page (read-only describe calls)
+    sid       = "DrTable"
+    actions   = ["dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTable"]
+    resources = [var.table_arn]
+  }
+  statement {
+    sid       = "DrFiles"
+    actions   = ["s3:GetBucketVersioning"]
+    resources = [var.bucket_arn]
+  }
+  statement {
+    sid       = "DrSnapshots"
+    actions   = ["ec2:DescribeSnapshots"] # Describe* has no resource-level permissions
+    resources = ["*"]
   }
 }
 

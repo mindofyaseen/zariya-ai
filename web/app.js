@@ -5,7 +5,15 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const h = (tag, attrs = {}, html = "") => { const e = document.createElement(tag); Object.assign(e, attrs); if (html) e.innerHTML = html; return e; };
 const rs = (n) => "Rs " + Math.round(n).toLocaleString("en-US");
-let KEY = sessionStorage.getItem("zk") || new URLSearchParams(location.hash.slice(1)).get("key") || "";
+// one-click link "#key=..." (the part after # never reaches a server) wins over a key saved in this tab,
+// so a link for another business switches to it; the key is then removed from the address bar
+const LINK_KEY = new URLSearchParams(location.hash.slice(1)).get("key");
+if (LINK_KEY) {
+  sessionStorage.setItem("zk", LINK_KEY);
+  const rest = new URLSearchParams(location.hash.slice(1)); rest.delete("key");  // keep deep links like #tab=ask
+  history.replaceState(null, "", location.pathname + location.search + (rest.toString() ? "#" + rest : ""));
+}
+let KEY = sessionStorage.getItem("zk") || "";
 let ERPS = [];
 let uploaded = [];
 let currentJob = null;

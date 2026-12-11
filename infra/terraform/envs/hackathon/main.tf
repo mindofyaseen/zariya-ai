@@ -65,6 +65,8 @@ module "ai" {
 }
 
 module "api" {
+  # literal URLs: the web modules depend on the API, so their outputs cannot flow back here
+  front_doors   = "amplify=https://main.dmu9vgoho7rgs.amplifyapp.com,cloudfront=https://d226znrby6i946.cloudfront.net"
   source        = "../../modules/api"
   name          = var.name
   zip_path      = "${path.root}/../../../../build/lambda.zip"
@@ -114,4 +116,10 @@ module "observability" {
   api_function      = module.api.api_function
   worker_function   = module.api.worker_function
   state_machine_arn = module.workflow.state_machine_arn
+}
+
+module "backup" { # disaster recovery: daily ERP host snapshots (see docs/DISASTER_RECOVERY.md)
+  source            = "../../modules/backup"
+  name              = var.name
+  instance_name_tag = "${var.name}-erp-host"
 }

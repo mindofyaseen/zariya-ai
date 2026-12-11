@@ -45,6 +45,8 @@ DEMO_PROFILES: dict[str, dict] = {
                              "city": "Karachi", "kind": "distributor", "erps": ["odoo", "erpnext"], "demo": True},
     "demo-bilal-store": {"name": "Bilal Malik General Store", "own_business": ["Bilal Malik General Store", "Bilal General Store"],
                          "city": "Karachi (Shah Faisal)", "kind": "retailer", "erps": ["dolibarr"], "demo": True},
+    "demo-madina-electric": {"name": "Madina Electric Store", "own_business": ["Madina Electric Store", "Madina Electric"],
+                             "city": "Lahore (Hall Road)", "kind": "distributor", "erps": ["odoo"], "demo": True},
 }
 
 _SLUG = re.compile(r"[^a-z0-9]+")
