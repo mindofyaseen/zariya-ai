@@ -9,6 +9,8 @@ Unseen turns any browser into a hardware-free spatial audio, haptic, Braille and
 - [docs/DECISIONS.md](docs/DECISIONS.md): why things are the way they are
 - [docs/FEATURES.md](docs/FEATURES.md): feature list, tiers and status
 - [docs/API_HANDOFF.md](docs/API_HANDOFF.md): frontend ownership, imports and accessibility contract
+- [docs/PARTNER_CONTEXT.md](docs/PARTNER_CONTEXT.md): partner onboarding, current verified state and collaboration boundaries
+- [docs/product/PRODUCT_REVIEW.md](docs/product/PRODUCT_REVIEW.md): product direction (single voice assistant) and open decisions
 - [docs/WELL_ARCHITECTED.md](docs/WELL_ARCHITECTED.md): review log and tracked findings WA-1 to WA-4
 
 ## Repo layout
