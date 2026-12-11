@@ -108,9 +108,13 @@ def route(method: str, path: str, body: dict, tenant: str, actor: str) -> dict:
         import boto3
         name = _safe_name(body["filename"])
         key = f"tenants/{tenant}/uploads/{new_id('U')}/{name}"
-        url = boto3.client("s3", region_name=config.REGION).generate_presigned_url(
-            "put_object", Params={"Bucket": config.BUCKET, "Key": key, "ServerSideEncryption": "aws:kms"}, ExpiresIn=600)
-        return resp(200, {"key": key, "url": url, "headers": {"x-amz-server-side-encryption": "aws:kms"}})
+        if st.local:  # local dev server accepts the PUT itself
+            return resp(200, {"key": key, "url": f"/local-upload/{key}", "headers": {}})
+        from botocore.config import Config
+        s3 = boto3.client("s3", region_name=config.REGION, config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
+        # bucket default encryption (SSE-KMS, bucket key) applies to the object
+        url = s3.generate_presigned_url("put_object", Params={"Bucket": config.BUCKET, "Key": key}, ExpiresIn=600)
+        return resp(200, {"key": key, "url": url, "headers": {}})
 
     if method == "POST" and path == "/api/demo/sample-files":  # copy bundled fictional sample data into the tenant
         keys = []
@@ -164,6 +168,8 @@ def route(method: str, path: str, body: dict, tenant: str, actor: str) -> dict:
             return resp(200, _public(job))
         if body.get("plan_hash") != job["plan_hash"]:
             raise PermissionError("plan changed since you reviewed it: reload and approve again")
+        if config.STATE_MACHINE_ARN and not job.get("task_token"):
+            raise ValueError("plan is still being prepared: try again in a few seconds")
         job.update(status="executing", approved_hash=job["plan_hash"], approved_by=actor, approved_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
         st.put(tenant, f"JOB#{job['id']}", job)
         st.audit(tenant, actor, "migration.approve", {"job": job["id"], "plan_hash": job["plan_hash"], "erps": job["erps"], "counts": job.get("plan_counts")})

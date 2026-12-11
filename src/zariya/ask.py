@@ -3,6 +3,7 @@ The model only chooses a tool and phrases the answer; every number is computed h
 from ERP reads, and the final answer is checked so it contains no number the tools did not produce."""
 from __future__ import annotations
 
+import os
 import re
 import time
 from datetime import date, timedelta
@@ -48,10 +49,11 @@ def run_tool(adapter: ERPAdapter, tool: str, args: dict) -> dict:
         rows = [r for r in adapter.receivables() if r["amount"] > 0.5]
         limit = int(args.get("limit") or 5)
         top = rows[:limit]
+        ctx = rows[:max(limit, 8)]  # chart shows context even when the question asks for "the top one"
         total = round(sum(r["amount"] for r in rows), 2)
-        return {"title": "Top udhaar (receivables)", "total": total, "display": {"total": _rs(total)},
+        return {"title": "Udhaar (receivables) by customer", "total": total, "display": {"total": _rs(total), "customers": str(len(rows))},
                 "rows": [{"party": r["party"], "amount": r["amount"], "display": _rs(r["amount"])} for r in top],
-                "chart": {"type": "bar", "labels": [r["party"] for r in top], "values": [r["amount"] for r in top], "unit": "PKR"},
+                "chart": {"type": "bar", "labels": [r["party"] for r in ctx], "values": [r["amount"] for r in ctx], "unit": "PKR"},
                 "cites": [{"label": r["party"], "url": r.get("ref_url", "")} for r in top]}
     if tool == "party_balance":
         rows = adapter.receivables()
@@ -167,6 +169,10 @@ def template_answer(tool: str, result: dict) -> str:
     if not rows:
         return "ERP mein is sawal ke liye koi record nahi mila."
     if tool == "top_receivables":
+        if len(rows) == 1:
+            r = rows[0]
+            return (f"Sab se zyada udhaar {r['party']} ki taraf hai: {r['display']}. "
+                    f"Kul udhaar {result['display']['total']} hai ({result['display']['customers']} customers).")
         top = "; ".join(f"{r['party']}: {r['display']}" for r in rows)
         return f"Sab se zyada udhaar: {top}. Kul udhaar {result['display']['total']} hai."
     if tool == "party_balance":
@@ -207,7 +213,8 @@ def ask(question: str, adapter: ERPAdapter, *, use_llm: bool = True, today: date
                 "cites": [], "tool": None, "model": model}
     result = run_tool(adapter, tool, args)
     answer, verified = template_answer(tool, result), True
-    if use_llm and result.get("rows"):
+    answer_model = "template"
+    if use_llm and result.get("rows") and os.environ.get("ZARIYA_ASK_PHRASING", "template") == "llm":
         try:
             from .ai.bedrock import converse
             import json
@@ -217,10 +224,10 @@ def ask(question: str, adapter: ERPAdapter, *, use_llm: bool = True, today: date
             cand = (r.get("text") or "").replace("**", "").strip()
             script_ok = bool(re.search(r"[؀-ۿ]", question)) or not re.search(r"[؀-ۿ]", cand)
             if cand and script_ok and numbers_ok(cand, result):
-                answer = cand
+                answer, answer_model = cand, r.get("model", "llm")
             else:
                 verified = False  # model wrote a number we did not compute: fall back to the template
         except Exception:
             pass
     return {"answer": answer, "tool": tool, "args": args, "result": result, "chart": result.get("chart"), "cites": result.get("cites", []),
-            "erp": adapter.key, "model": model, "llm_answer_rejected": not verified, "ms": int((time.time() - t0) * 1000)}
+            "erp": adapter.key, "model": model, "answer_model": answer_model, "llm_answer_rejected": not verified, "ms": int((time.time() - t0) * 1000)}

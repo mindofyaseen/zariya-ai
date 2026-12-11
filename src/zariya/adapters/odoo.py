@@ -95,6 +95,18 @@ class OdooAdapter(ERPAdapter):
     def _ref(self, model: str, rid: int, label: str) -> ErpRef:
         return ErpRef("odoo", model, str(rid), self.link(model, rid), label)
 
+    def line_uom(self, product_id: int, uom: str) -> int:
+        """UoM for a document line: the written unit if Odoo can convert it to the product's unit, else the product's unit."""
+        want = self.uom_id(uom)
+        key = f"p{product_id}"
+        if key not in self._uom_cache:
+            self._uom_cache[key] = self.call("product.product", "read", [[product_id]], {"fields": ["uom_id"]})[0]["uom_id"][0]
+        prod = self._uom_cache[key]
+        if want == prod:
+            return want
+        cats = {r["id"]: r["category_id"][0] for r in self.call("uom.uom", "read", [[want, prod]], {"fields": ["category_id"]})}
+        return want if cats.get(want) == cats.get(prod) else prod
+
     def uom_id(self, uom: str, per_carton: int | None = None) -> int:
         if uom in self._uom_cache:
             return self._uom_cache[uom]
@@ -168,7 +180,7 @@ class OdooAdapter(ERPAdapter):
         out = []
         for l in lines:
             out.append({"product_id": int(items[l.item_id].id), "quantity": l.qty, "price_unit": l.rate,
-                        "product_uom_id": self.uom_id(l.uom), "tax_ids": [(6, 0, [])]})
+                        "product_uom_id": self.line_uom(int(items[l.item_id].id), l.uom), "tax_ids": [(6, 0, [])]})
         return out
 
     def create_sale(self, d: SalesDoc, party: ErpRef, items: dict[str, ErpRef], live: bool = False) -> ErpRef:
@@ -194,7 +206,7 @@ class OdooAdapter(ERPAdapter):
             so = self.call("sale.order", "create", [{"partner_id": int(party.id), "client_order_ref": d.id,
                                                       "note": _note(d.provenance), "order_line": [
                 (0, 0, {"product_id": int(items[l.item_id].id), "product_uom_qty": l.qty, "price_unit": l.rate,
-                        "product_uom": self.uom_id(l.uom), "tax_id": [(6, 0, [])]}) for l in d.lines]}])
+                        "product_uom": self.line_uom(int(items[l.item_id].id), l.uom), "tax_id": [(6, 0, [])]}) for l in d.lines]}])
             self.call_void("sale.order", "action_confirm", [[so]])
             picks = self.call("stock.picking", "search", [[["sale_id", "=", so], ["state", "not in", ["done", "cancel"]]]])
             for pk in picks:

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zariya AI: WhatsApp & Excel to ERP</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/png" href="assets/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+<meta name="theme-color" content="#131929">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><picture><source srcset="assets/logo-dark.png" media="(prefers-color-scheme: dark)"><img class="logo" src="assets/logo.png" alt="Zariya AI"></picture><span class="sep"></span><small>WhatsApp &amp; Excel se ERP tak</small></div>
+  <nav id="tabs">
+    <button data-tab="migrate" class="on">1 · Migrate</button>
+    <button data-tab="sync">2 · Daily Sync</button>
+    <button data-tab="ask">3 · Ask</button>
+    <button data-tab="erps">ERPs</button>
+    <button data-tab="audit">Audit</button>
+  </nav>
+  <div class="tenant" id="tenant"></div>
+</header>
+<div class="banner">Demo data: <b>Al-Noor Traders</b> is a fictional Karachi wholesaler. All names, phones and amounts are made up.</div>
+
+<main>
+<!-- KEY -->
+<section id="login" class="card narrow hidden">
+  <picture><source srcset="assets/logo-dark.png" media="(prefers-color-scheme: dark)"><img class="hero-logo" src="assets/logo.png" alt="Zariya AI"></picture>
+  <h2>Access key</h2>
+  <p class="muted">Enter the demo access key you were given. It decides which business (tenant) you see.</p>
+  <form id="keyform"><input id="keyinput" type="password" autocomplete="off" placeholder="access key" required><button class="primary">Open</button></form>
+  <p id="keyerr" class="err"></p>
+</section>
+
+<!-- MIGRATE -->
+<section id="tab-migrate" class="tab">
+  <div class="grid2">
+    <div class="card">
+      <h2>Purana data laayen</h2>
+      <p class="muted">Excel/CSV books, a WhatsApp chat export (.txt) or a photo of a handwritten parchi. Zariya reads it, cleans it and shows you the plan. <b>Nothing is written to any ERP until you approve.</b></p>
+      <div class="drop" id="drop"><input type="file" id="files" multiple accept=".xlsx,.xlsm,.csv,.txt,.png,.jpg,.jpeg,.webp"><span>Drop files here or click to choose</span></div>
+      <ul id="filelist" class="files"></ul>
+      <div class="row">
+        <button id="usesample" class="ghost">Use sample data (Al-Noor Traders)</button>
+      </div>
+      <div class="erppick" id="erppick"></div>
+      <button id="startjob" class="primary" disabled>Analyse</button>
+      <p id="joberr" class="err"></p>
+    </div>
+    <div class="card" id="jobcard">
+      <h2>Data X-ray</h2>
+      <div id="jobstatus" class="muted">Upload files to see the health score and every fix Zariya makes.</div>
+      <div id="health" class="health hidden"></div>
+      <div id="xray"></div>
+    </div>
+  </div>
+  <div class="card hidden" id="plancard">
+    <div class="planhead"><h2>Migration plan</h2><span id="planhash" class="mono muted"></span></div>
+    <div id="plancounts" class="chips"></div>
+    <details><summary>See every step (<span id="opcount"></span>)</summary><table id="ops" class="tbl"></table></details>
+    <div class="approve">
+      <p><b>Approval required.</b> Zariya will create these records in <span id="planerps"></span>. Approval is tied to this exact plan (hash) and is written to the audit log.</p>
+      <button id="approve" class="primary">Approve &amp; migrate</button>
+      <button id="reject" class="ghost">Reject</button>
+    </div>
+  </div>
+  <div class="card hidden" id="resultcard">
+    <h2>Done: same data, side by side</h2>
+    <div id="results" class="sbs"></div>
+  </div>
+</section>
+
+<!-- SYNC -->
+<section id="tab-sync" class="tab hidden">
+  <div class="grid2">
+    <div class="card chat">
+      <h2>WhatsApp (simulated)</h2>
+      <p class="muted">Type the way a shop owner writes. Zariya turns it into a draft entry. You approve it before it goes to the ERP.</p>
+      <div id="thread" class="thread"></div>
+      <div class="quick" id="quick"></div>
+      <form id="msgform" class="msgform">
+        <label class="clip" title="Send a parchi photo"><input type="file" id="photo" accept=".png,.jpg,.jpeg,.webp">📎</label>
+        <input id="msg" placeholder="e.g. Rashid ko 10 Dalda diye, 2000 cash mila" autocomplete="off">
+        <button class="primary">Send</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="planhead"><h2>Waiting for approval</h2>
+        <label class="small">Write to <select id="syncerp"></select></label></div>
+      <div id="proposals"></div>
+      <h3>Trust score</h3>
+      <div id="trust"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ASK -->
+<section id="tab-ask" class="tab hidden">
+  <div class="card">
+    <div class="planhead"><h2>Apne business se poochain</h2>
+      <label class="small">Answer from <select id="askerp"></select></label></div>
+    <form id="askform" class="askform"><input id="q" placeholder="sab se zyada udhaar kis ka hai?" autocomplete="off"><button class="primary">Ask</button></form>
+    <div class="quick" id="askquick"></div>
+    <div id="answer"></div>
+  </div>
+</section>
+
+<!-- ERPS -->
+<section id="tab-erps" class="tab hidden">
+  <div class="card">
+    <h2>Supported ERPs</h2>
+    <p class="muted"><b>Deep</b> = live-tested end to end in this demo. <b>Connector</b> = built from the official API docs; it goes live once the business connects its account (credentials are stored in AWS Secrets Manager, never in the browser).</p>
+    <div id="erplist" class="erplist"></div>
+  </div>
+</section>
+
+<!-- AUDIT -->
+<section id="tab-audit" class="tab hidden">
+  <div class="card">
+    <h2>Audit log</h2>
+    <p class="muted">Every approval, rejection, ERP write and question is recorded with who did it and when.</p>
+    <table id="audit" class="tbl"></table>
+  </div>
+</section>
+</main>
+<div id="tip" class="tip hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

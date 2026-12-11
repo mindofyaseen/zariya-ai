@@ -111,12 +111,20 @@ def rule_extract(lines: list[tuple[int, str]]) -> list[dict]:
     return events
 
 
+def _drop_double_payments(events: list[dict]) -> list[dict]:
+    """'10 Dalda diye, 2000 cash mila' is ONE sale with paid=2000, not a sale plus a separate payment.
+    Drop a payment_in that repeats the paid amount of a sale to the same party in the same batch."""
+    paid = {((e.get("party") or "").strip().lower(), parse_number(e.get("paid"))) for e in events if e.get("kind") == "sale" and parse_number(e.get("paid"))}
+    return [e for e in events if not (e.get("kind") == "payment_in" and ((e.get("party") or "").strip().lower(), parse_number(e.get("amount"))) in paid)]
+
+
 # ------------------------------------------------------------------ events -> canonical
 def events_to_dataset(events: list[dict], line_lookup: dict[int, tuple[str, str]], source: str, file: str,
                       ds: Dataset | None = None, default_date: str = "2026-12-01") -> Dataset:
     """line_lookup: line_no -> (date_iso, raw_text). Builds canonical docs with provenance."""
     ds = ds or Dataset()
     res = Resolver(ds)
+    events = _drop_double_payments(events)
     for e in events:
         n = int(e.get("source_line", 0))
         d_iso, raw = line_lookup.get(n, (default_date, ""))

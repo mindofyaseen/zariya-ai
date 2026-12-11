@@ -9,6 +9,13 @@ from ..canonical import CleaningAction, Dataset, Item, Party, Provenance
 from .normalize import clean_display_name, name_similarity, normalize_phone, phonetic_key
 
 PARTY_MERGE_THRESHOLD = 0.88
+# words that say what kind of business it is, not which one ("Bilal Store" == "Bilal General Store")
+GENERIC_PARTY_WORDS = {"store", "stores", "general", "traders", "trader", "trading", "mart", "shop", "sons", "and", "co",
+                       "company", "enterprises", "bhai", "bhae", "sb", "sahab", "saab", "haji", "seth", "kiryana", "karyana", "the"}
+
+
+def party_words(name: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", (name or "").lower()) if w not in GENERIC_PARTY_WORDS and len(w) > 1}
 ITEM_MERGE_THRESHOLD = 0.86
 
 
@@ -63,6 +70,13 @@ class Resolver:
                 score = max(score, 0.99)
             if score > best_score:
                 best, best_score = p, score
+        if not best or best_score < PARTY_MERGE_THRESHOLD:
+            # "Bilal Store" vs "Bilal General Store": same distinctive words, only if exactly ONE party matches
+            words = party_words(raw_name)
+            cands = [p for p in self.ds.parties.values()
+                     if words and any(words <= party_words(n) or party_words(n) <= words for n in [p.name] + p.aliases if party_words(n))]
+            if len(cands) == 1:
+                best, best_score = cands[0], 0.89
         if best and best_score >= PARTY_MERGE_THRESHOLD:
             if raw_name not in best.aliases and raw_name != best.name:
                 best.aliases.append(raw_name)

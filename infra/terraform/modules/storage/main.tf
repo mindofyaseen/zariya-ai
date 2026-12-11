@@ -2,6 +2,10 @@
 # Keys are always prefixed tenants/<tenant_id>/... for isolation.
 variable "name" { type = string }
 variable "kms_key_arn" { type = string }
+variable "allowed_origins" {
+  type    = list(string)
+  default = ["*"]
+}
 
 data "aws_caller_identity" "me" {}
 
@@ -33,8 +37,8 @@ resource "aws_s3_bucket_versioning" "uploads" {
 resource "aws_s3_bucket_cors_configuration" "uploads" {
   bucket = aws_s3_bucket.uploads.id
   cors_rule {
-    allowed_methods = ["PUT", "GET"]
-    allowed_origins = ["*"]
+    allowed_methods = ["PUT"]
+    allowed_origins = var.allowed_origins
     allowed_headers = ["*"]
     max_age_seconds = 3000
   }

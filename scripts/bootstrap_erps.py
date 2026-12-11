@@ -41,6 +41,8 @@ def main(odoo_url: str, erpnext_url: str) -> None:
                 "email": "owner@example.com", "company_name": COMPANY, "company_abbr": "ANT", "chart_of_accounts": "Standard",
                 "fy_start_date": "2026-07-01", "fy_end_date": "2027-06-30", "setup_demo": 0}
         call("/api/method/frappe.desk.page.setup_wizard.setup_wizard.setup_complete", {"args": json.dumps(args)})
+        cj.clear()  # the wizard ends the session: log in again
+        call("/api/method/login", {"usr": "Administrator", "pwd": boot["erpnext_admin_password"]})
     secret = call("/api/method/frappe.core.doctype.user.user.generate_keys", {"user": "Administrator"})["message"]["api_secret"]
     key = call("/api/method/frappe.client.get_value?doctype=User&fieldname=api_key&filters=Administrator")["message"]["api_key"]
     erp = {"url": erpnext_url, "api_key": key, "api_secret": secret}

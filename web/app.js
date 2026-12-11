@@ -1,0 +1,259 @@
+// Zariya AI web client. Plain JS, no build step. All numbers shown come from the API (computed in code).
+const CFG = window.ZARIYA_CONFIG || { api: "" };
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const h = (tag, attrs = {}, html = "") => { const e = document.createElement(tag); Object.assign(e, attrs); if (html) e.innerHTML = html; return e; };
+const rs = (n) => "Rs " + Math.round(n).toLocaleString("en-US");
+let KEY = sessionStorage.getItem("zk") || new URLSearchParams(location.hash.slice(1)).get("key") || "";
+let ERPS = [];
+let uploaded = [];
+let currentJob = null;
+
+async function api(method, path, body) {
+  const r = await fetch(CFG.api + path, { method, headers: { "content-type": "application/json", "x-zariya-key": KEY }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({ error: "bad response" }));
+  if (r.status === 401) { showLogin(); throw new Error("access key needed"); }
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+
+// ---------- shell ----------
+function showLogin() { $("#login").classList.remove("hidden"); $$(".tab").forEach((t) => t.classList.add("hidden")); }
+$("#keyform").onsubmit = async (e) => {
+  e.preventDefault(); KEY = $("#keyinput").value.trim(); sessionStorage.setItem("zk", KEY);
+  try { await boot(); $("#login").classList.add("hidden"); tab("migrate"); } catch (err) { $("#keyerr").textContent = err.message; }
+};
+$$("#tabs button").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
+function tab(name) {
+  $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  $$(".tab").forEach((t) => t.classList.toggle("hidden", t.id !== "tab-" + name));
+  ({ sync: loadSync, erps: renderErps, audit: loadAudit }[name] || (() => {}))();
+}
+
+async function boot() {
+  const d = await api("GET", "/api/erps");
+  ERPS = d.erps;
+  const live = ERPS.filter((e) => e.connection === "connected");
+  $("#erppick").innerHTML = "<span class='muted small'>Migrate into:</span>" + ERPS.map((e) =>
+    `<label class="${e.connection !== "connected" ? "off" : ""}" title="${esc(e.connection === "connected" ? "connected" : "not connected yet")}"><input type="checkbox" value="${e.erp}" ${e.connection === "connected" && e.tier === "deep" ? "checked" : ""} ${e.connection !== "connected" ? "disabled" : ""}> ${esc(e.display_name)}</label>`).join("");
+  for (const sel of ["#syncerp", "#askerp"]) $(sel).innerHTML = live.map((e) => `<option value="${e.erp}">${esc(e.display_name)}</option>`).join("");
+}
+
+// ---------- migrate ----------
+const fileInput = $("#files");
+$("#drop").ondragover = (e) => { e.preventDefault(); $("#drop").classList.add("over"); };
+$("#drop").ondragleave = () => $("#drop").classList.remove("over");
+$("#drop").ondrop = (e) => { e.preventDefault(); $("#drop").classList.remove("over"); upload([...e.dataTransfer.files]); };
+fileInput.onchange = () => upload([...fileInput.files]);
+
+async function upload(files) {
+  $("#joberr").textContent = "";
+  for (const f of files) {
+    const li = h("li", {}, `${esc(f.name)} <span class="muted">uploading…</span>`); $("#filelist").append(li);
+    try {
+      const u = await api("POST", "/api/uploads", { filename: f.name });
+      const r = await fetch(u.url, { method: "PUT", headers: u.headers, body: f });
+      if (!r.ok) throw new Error("upload failed " + r.status);
+      uploaded.push(u.key); li.innerHTML = `${esc(f.name)} <span class="ok">✓</span>`;
+    } catch (err) { li.innerHTML = `${esc(f.name)} <span class="err">${esc(err.message)}</span>`; }
+  }
+  $("#startjob").disabled = !uploaded.length;
+}
+$("#usesample").onclick = async () => {
+  const d = await api("POST", "/api/demo/sample-files", {});
+  uploaded.push(...d.keys);
+  $("#filelist").innerHTML += d.keys.map((k) => `<li>${esc(k.split("/").pop())} <span class="tag">sample</span> <span class="ok">✓</span></li>`).join("");
+  $("#startjob").disabled = false;
+};
+$("#startjob").onclick = async () => {
+  const erps = $$("#erppick input:checked").map((i) => i.value);
+  if (!erps.length) return ($("#joberr").textContent = "Pick at least one ERP.");
+  $("#startjob").disabled = true;
+  $("#jobstatus").innerHTML = `<span class="spin"></span> Reading files: Excel sheets, the WhatsApp chat (AI extraction) and parchi photos (AI vision). This takes 20–60 s…`;
+  ["#plancard", "#resultcard"].forEach((s) => $(s).classList.add("hidden"));
+  try {
+    const { job_id } = await api("POST", "/api/jobs", { files: uploaded, erps });
+    currentJob = job_id; pollJob();
+  } catch (err) { $("#joberr").textContent = err.message; $("#startjob").disabled = false; }
+};
+
+async function pollJob() {
+  const j = await api("GET", "/api/jobs/" + currentJob);
+  if (j.status === "parsing") return setTimeout(pollJob, 2000);
+  if (j.status === "failed") { $("#jobstatus").innerHTML = `<span class="err">Failed: ${esc(j.error)}</span>`; return; }
+  renderXray(j);
+  if (j.status === "planned" || j.status === "awaiting_approval") renderPlan(j);
+  if (j.status === "executing") { $("#plancard").classList.add("hidden"); showProgress(j); return setTimeout(pollJob, 2500); }
+  if (j.status === "done") { $("#plancard").classList.add("hidden"); renderResults(j); }
+  if (j.status === "rejected") { $("#plancard").classList.add("hidden"); $("#jobstatus").innerHTML = "Plan rejected. Nothing was written."; }
+  if (j.status === "planned") setTimeout(pollJob, 2000); // waiting for the workflow to reach the approval step
+}
+
+function renderXray(j) {
+  const hb = j.health_before, ha = j.health_after;
+  $("#jobstatus").innerHTML = (j.files_report || []).map((f) => `<span class="chip ${f.status === "ok" ? "" : "bad"}">${esc(f.file)} · ${esc(f.kind || f.status)}</span>`).join(" ");
+  const issues = Object.entries(hb.issues).filter(([, v]) => v);
+  const label = { duplicates: "duplicates", unreadable_numbers: "unreadable numbers", inconsistent_units: "mixed units", missing_fields: "missing fields", date_problems: "date problems", amount_mismatches: "amount mismatches", messy_names_phones: "messy names/phones" };
+  $("#health").classList.remove("hidden");
+  $("#health").innerHTML = `
+    <div class="score"><small>Data health before</small><b class="${hb.score < 60 ? "lo" : "mid"}">${hb.score}</b><span>/100</span></div>
+    <div class="arrow">→</div>
+    <div class="score"><small>After Zariya</small><b class="hi">${ha.score}</b><span>/100</span></div>
+    <ul class="issues">${issues.map(([k, v]) => `<li><b>${v}</b> ${label[k] || k}</li>`).join("")}</ul>`;
+  if (j.xray) {
+    const names = { phone: "Phones normalised", name: "Names cleaned", number: "Numbers read (Urdu/Roman/“k”)", merge_party: "Duplicate customers merged", merge_item: "Duplicate items merged", unit: "Units standardised", check: "Totals checked", missing: "Missing values", date: "Dates fixed" };
+    $("#xray").innerHTML = `<h3>${j.xray.total} fixes, each traced to its source</h3>` + Object.entries(j.xray.groups).map(([k, rows]) => `
+      <details><summary>${esc(names[k] || k)} <span class="count">${rows.length}</span></summary>
+      <table class="tbl"><tr><th>Before</th><th>After</th><th>Why</th><th>Source</th></tr>${rows.map((r) => `<tr><td class="mono">${esc(r.before)}</td><td class="mono">${esc(r.after)}</td><td>${esc(r.reason)}</td><td class="src">${r.cites.map(esc).join("<br>")}</td></tr>`).join("")}</table></details>`).join("");
+  }
+}
+
+function renderPlan(j) {
+  const p = j.plan; if (!p) return;
+  const names = { upsert_party: "customers/suppliers", upsert_item: "items", set_stock: "stock levels", set_opening: "opening balances", create_sale: "sales invoices", create_purchase: "purchase bills", record_payment: "payments" };
+  $("#plancard").classList.remove("hidden");
+  $("#planhash").textContent = "plan " + j.plan_hash.slice(0, 12);
+  $("#plancounts").innerHTML = Object.entries(p.counts).map(([k, v]) => `<span class="chip"><b>${v}</b> ${names[k] || k}</span>`).join("");
+  $("#opcount").textContent = p.ops.length + " steps";
+  $("#ops").innerHTML = `<tr><th>#</th><th>Step</th><th>Source</th></tr>` + p.ops.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.label)}</td><td class="src">${o.cites.map(esc).join("<br>")}</td></tr>`).join("");
+  $("#planerps").textContent = j.erps.map(erpName).join(" + ");
+  const ready = j.status === "awaiting_approval" || !CFG.stage || CFG.stage === "local";
+  $("#approve").disabled = !ready;
+  $("#approve").onclick = async () => {
+    $("#approve").disabled = true;
+    try { await api("POST", `/api/jobs/${j.id}/approve`, { plan_hash: j.plan_hash }); pollJob(); }
+    catch (err) { alert(err.message); $("#approve").disabled = false; }
+  };
+  $("#reject").onclick = async () => { await api("POST", `/api/jobs/${j.id}/reject`, {}); pollJob(); };
+}
+const erpName = (k) => (ERPS.find((e) => e.erp === k) || { display_name: k }).display_name;
+
+function showProgress(j) {
+  $("#resultcard").classList.remove("hidden");
+  const total = Object.values(j.plan_counts || {}).reduce((a, b) => a + b, 0);
+  $("#results").innerHTML = j.erps.map((e) => `<div><h3>${esc(erpName(e))}</h3><div class="bar"><i style="width:${Math.min(100, (100 * ((j.progress || {})[e] || 0)) / total)}%"></i></div><p class="muted">${(j.progress || {})[e] || 0} / ${total} written…</p></div>`).join("");
+}
+
+function renderResults(j) {
+  $("#resultcard").classList.remove("hidden");
+  $("#results").innerHTML = j.erps.map((e) => {
+    const r = (j.erp_results || {})[e] || { results: [], summary: {} };
+    const rows = r.results.filter((x) => x.erp_url).slice(0, 60);
+    return `<div><h3>${esc(erpName(e))} <span class="chip">${r.summary.ok ?? "?"} ok · ${r.summary.errors ?? 0} errors</span></h3>
+      <table class="tbl"><tr><th>Record</th><th>Open in ERP</th></tr>${rows.map((x) => `<tr><td>${esc(x.label)}</td><td><a target="_blank" rel="noopener" href="${esc(x.erp_url)}">${esc(x.erp_label || "open")} ↗</a></td></tr>`).join("")}</table>
+      ${(r.errors || []).length ? `<p class="err">${r.errors.map((x) => esc(x.label + ": " + x.error)).join("<br>")}</p>` : ""}</div>`;
+  }).join("");
+  $("#startjob").disabled = false;
+}
+
+// ---------- sync ----------
+const QUICK = ["Rashid ko 10 Dalda 5kg diye, 2000 cash mila", "Haji Akram se 15000 wasool hue", "Lipton 20 packet aaye supplier se 18000 ka bill", "kal ka match dekha?"];
+$("#quick").innerHTML = QUICK.map((q) => `<button class="pill">${esc(q)}</button>`).join("");
+$$("#quick .pill").forEach((b) => (b.onclick = () => { $("#msg").value = b.textContent; $("#msgform").requestSubmit(); }));
+function bubble(text, who, extra = "") { const d = h("div", { className: "bub " + who }, esc(text) + extra); $("#thread").append(d); $("#thread").scrollTop = 1e9; }
+$("#msgform").onsubmit = async (e) => {
+  e.preventDefault(); const text = $("#msg").value.trim(); if (!text) return;
+  bubble(text, "me"); $("#msg").value = "";
+  try {
+    const d = await api("POST", "/api/sync/messages", { text, sender: "owner" });
+    bubble(d.proposals.length ? `Samajh gaya: ${d.proposals.map((p) => p.summary).join(" · ")}. Approve karein →` : "Is message mein koi len-den nahi mila.", "bot");
+    loadSync();
+  } catch (err) { bubble("Error: " + err.message, "bot"); }
+};
+$("#photo").onchange = async () => {
+  const f = $("#photo").files[0]; if (!f) return;
+  bubble("📷 " + f.name, "me");
+  const u = await api("POST", "/api/uploads", { filename: f.name });
+  await fetch(u.url, { method: "PUT", headers: u.headers, body: f });
+  const d = await api("POST", "/api/sync/messages", { photo_key: u.key });
+  bubble(d.queued ? "Parchi parh raha hoon… (20–40 s)" : `Parchi se ${d.proposals.length} entries banin. Approve karein →`, "bot");
+  let n = 0; const t = setInterval(() => { loadSync(); if (++n > 12) clearInterval(t); }, 5000);
+};
+async function loadSync() {
+  const [{ proposals }, tr] = await Promise.all([api("GET", "/api/sync/proposals"), api("GET", "/api/trust")]);
+  const pend = proposals.filter((p) => p.status === "pending");
+  const done = proposals.filter((p) => p.status !== "pending").slice(0, 8);
+  $("#proposals").innerHTML = (pend.length ? "" : `<p class="muted">Nothing waiting. Send a message on the left.</p>`) + pend.map((p) => `
+    <div class="prop">
+      <div><span class="tag ${p.risk === "money" ? "warn" : ""}">${esc(p.kind)}${p.risk === "money" ? " · money" : ""}${p.new_party ? " · new customer" : ""}</span>
+      <span class="muted small">confidence ${Math.round(p.confidence * 100)}%</span></div>
+      <p><b>${esc(p.summary)}</b></p><p class="muted small">“${esc(p.raw)}” · ${p.cites.map(esc).join(", ")}</p>
+      <button class="primary" data-a="approve" data-id="${p.id}">Approve</button> <button class="ghost" data-a="reject" data-id="${p.id}">Reject</button>
+    </div>`).join("") + (done.length ? `<h3>Recent</h3>` + done.map((p) => `<div class="prop done"><span class="tag">${esc(p.status)}</span> ${esc(p.summary)} ${p.erp_ref && p.erp_ref.url ? `<a target="_blank" rel="noopener" href="${esc(p.erp_ref.url)}">${esc(erpName(p.erp))} ↗</a>` : ""}</div>`).join("") : "");
+  $$("#proposals button").forEach((b) => (b.onclick = async () => {
+    b.disabled = true; b.textContent = "…";
+    try { await api("POST", `/api/sync/proposals/${b.dataset.id}/decide`, { decision: b.dataset.a, erp: $("#syncerp").value }); } catch (err) { alert(err.message); }
+    loadSync();
+  }));
+  $("#trust").innerHTML = `<div class="trust"><b>${Math.round(tr.score * 100)}%</b><span>${tr.approved} approved as-is · ${tr.edited} edited · ${tr.rejected} rejected</span></div>
+    <p class="muted small">${tr.autopilot_eligible ? "Eligible for autopilot on routine entries. Payments always need approval." : `Shadow mode: every entry needs your approval. Autopilot unlocks after 20 decisions at 90%+ (now ${tr.decisions}).`}</p>`;
+}
+
+// ---------- ask ----------
+const ASKQ = ["sab se zyada udhaar kis ka hai?", "Haji Akram ka kitna udhaar hai?", "is mahine kaunsa item sab se zyada bika?", "stock kitna bacha hai?"];
+$("#askquick").innerHTML = ASKQ.map((q) => `<button class="pill">${esc(q)}</button>`).join("");
+$$("#askquick .pill").forEach((b) => (b.onclick = () => { $("#q").value = b.textContent; $("#askform").requestSubmit(); }));
+$("#askform").onsubmit = async (e) => {
+  e.preventDefault(); const q = $("#q").value.trim(); if (!q) return;
+  $("#answer").innerHTML = `<p><span class="spin"></span> Soch raha hoon…</p>`;
+  try {
+    const a = await api("POST", "/api/ask", { question: q, erp: $("#askerp").value });
+    $("#answer").innerHTML = `<div class="ans"><p class="big">${esc(a.answer)}</p>
+      <p class="muted small">Numbers computed in code from ${esc(erpName(a.erp))} (tool: ${esc(a.tool || "none")}) · ${a.ms} ms${a.model ? " · " + esc(a.model) : ""}</p></div>
+      <div id="chart"></div>
+      ${a.cites && a.cites.length ? `<p class="small">Sources: ${a.cites.slice(0, 8).map((c) => `<a target="_blank" rel="noopener" href="${esc(c.url || c)}">${esc(c.label || "record")} ↗</a>`).join(" · ")}</p>` : ""}`;
+    if (a.chart && a.chart.labels && a.chart.labels.length) barChart($("#chart"), a.chart, a.result && a.result.title);
+  } catch (err) { $("#answer").innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+};
+
+// Horizontal bar chart: one series (magnitude by category) -> one hue, no legend, labels on the axis,
+// value at bar end, hover tooltip, table view toggle. Values come straight from the API.
+function barChart(el, c, title) {
+  const n = c.labels.length, max = Math.max(...c.values, 0) || 1;
+  const fmt = (v) => (c.unit === "PKR" ? rs(v) : `${(+v).toLocaleString("en-US")} ${c.unit || ""}`.trim());
+  const rowH = 30, labW = 170, valW = 110, W = 640, plotW = W - labW - valW, H = n * rowH + 8;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title || "chart")}" class="chart">`;
+  c.labels.forEach((l, i) => {
+    const y = i * rowH + 4, w = Math.max(2, (plotW * Math.max(0, c.values[i])) / max);
+    svg += `<g class="hit" data-i="${i}"><rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>
+      <text x="${labW - 10}" y="${y + rowH / 2 + 4}" text-anchor="end" class="lab">${esc(l.length > 24 ? l.slice(0, 23) + "…" : l)}</text>
+      <path class="mark" d="M${labW},${y + 6} h${w - 4} a4,4 0 0 1 4,4 v${rowH - 20} a4,4 0 0 1 -4,4 h-${w - 4} z"/>
+      <text x="${labW + w + 8}" y="${y + rowH / 2 + 4}" class="val">${esc(i < 3 || n <= 6 ? fmt(c.values[i]) : "")}</text></g>`;
+  });
+  svg += `<line x1="${labW}" x2="${labW}" y1="0" y2="${H}" class="base"/></svg>`;
+  el.innerHTML = `<div class="charthead"><b>${esc(title || "")}</b><button class="ghost small" id="tv">Table view</button></div>${svg}
+    <table class="tbl hidden" id="ctable"><tr><th>${esc(c.label_name || "Name")}</th><th>Value</th></tr>${c.labels.map((l, i) => `<tr><td>${esc(l)}</td><td>${esc(fmt(c.values[i]))}</td></tr>`).join("")}</table>`;
+  $("#tv", el).onclick = () => { $("#ctable", el).classList.toggle("hidden"); $("svg", el).classList.toggle("hidden"); };
+  const tip = $("#tip");
+  $$(".hit", el).forEach((g) => {
+    g.onmousemove = (e) => { const i = +g.dataset.i; tip.innerHTML = `<b>${esc(c.labels[i])}</b><br>${esc(fmt(c.values[i]))}`; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 14 + "px"; tip.classList.remove("hidden"); g.classList.add("hov"); };
+    g.onmouseleave = () => { tip.classList.add("hidden"); g.classList.remove("hov"); };
+  });
+}
+
+// ---------- erps / audit ----------
+function renderErps() {
+  $("#erplist").innerHTML = ERPS.map((e) => `<div class="erp">
+    <div><b>${esc(e.display_name)}</b> <span class="tag ${e.tier === "deep" ? "good" : ""}">${esc(e.tier)}</span>
+    <span class="tag ${e.connection === "connected" ? "good" : ""}">${e.connection === "connected" ? "✓ connected" : "○ " + esc(e.connection)}</span></div>
+    <p class="small muted">${esc(e.status_note || "")}</p>
+    <p class="small">${Object.entries(e.mapping || {}).map(([k, v]) => `<span class="chip">${esc(k)} → ${esc(v)}</span>`).join(" ")}</p></div>`).join("");
+}
+async function loadAudit() {
+  const { audit } = await api("GET", "/api/audit");
+  $("#audit").innerHTML = `<tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Details</th></tr>` + audit.map((a) =>
+    `<tr><td class="mono">${esc((a.at || "").replace("T", " ").slice(0, 19))}</td><td>${esc(a.actor)}</td><td><span class="tag">${esc(a.action)}</span></td><td class="small mono">${esc(JSON.stringify(a.detail)).slice(0, 220)}</td></tr>`).join("");
+}
+
+// ---------- start ----------
+(async () => {
+  $("#tenant").textContent = "";
+  if (!KEY) return showLogin();
+  try {
+    await boot();
+    const hp = new URLSearchParams(location.hash.slice(1)); // deep links: #tab=ask&q=...
+    tab(hp.get("tab") || "migrate");
+    if (hp.get("q")) { $("#q").value = hp.get("q"); $("#askform").requestSubmit(); }
+  } catch { showLogin(); }
+})();

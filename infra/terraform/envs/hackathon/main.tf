@@ -38,6 +38,8 @@ module "storage" {
   source      = "../../modules/storage"
   name        = var.name
   kms_key_arn = module.security.kms_key_arn
+  # browser uploads (presigned PUT) only from the app's own domain
+  allowed_origins = ["https://${module.web.domain}", "http://localhost:8787"]
 }
 
 module "data" {
@@ -54,4 +56,56 @@ module "compute_erp" {
   instance_type        = var.erp_instance_type
   bootstrap_secret_arn = module.security.erp_bootstrap_secret_arn
   kms_key_arn          = module.security.kms_key_arn
+}
+
+module "ai" {
+  source      = "../../modules/ai"
+  name        = var.name
+  kms_key_arn = module.security.kms_key_arn
+}
+
+module "api" {
+  source        = "../../modules/api"
+  name          = var.name
+  zip_path      = "${path.root}/../../../../build/lambda.zip"
+  table_name    = module.data.table_name
+  table_arn     = module.data.table_arn
+  bucket        = module.storage.bucket
+  bucket_arn    = module.storage.bucket_arn
+  kms_key_arn   = module.security.kms_key_arn
+  tenant_id     = var.demo_tenant_id
+  models_strong = var.models_strong
+  models_fast   = var.models_fast
+  default_erps  = "odoo,erpnext"
+  own_business  = "Al-Noor Traders" # demo tenant profile (fictional)
+  guardrails = {
+    user_id      = module.ai.user_guardrail_id
+    user_version = module.ai.user_guardrail_version
+    user_arn     = module.ai.user_guardrail_arn
+    data_id      = module.ai.data_guardrail_id
+    data_version = module.ai.data_guardrail_version
+    data_arn     = module.ai.data_guardrail_arn
+  }
+}
+
+module "workflow" {
+  source      = "../../modules/workflow"
+  name        = var.name
+  worker_arn  = module.api.worker_arn
+  kms_key_arn = module.security.kms_key_arn
+}
+
+module "web" {
+  source       = "../../modules/web"
+  name         = var.name
+  web_dir      = "${path.root}/../../../../web"
+  api_endpoint = module.api.api_endpoint
+}
+
+module "observability" {
+  source            = "../../modules/observability"
+  name              = var.name
+  api_function      = module.api.api_function
+  worker_function   = module.api.worker_function
+  state_machine_arn = module.workflow.state_machine_arn
 }

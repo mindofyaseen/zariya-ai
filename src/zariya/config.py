@@ -22,3 +22,5 @@ STATE_MACHINE_ARN = os.environ.get("ZARIYA_STATE_MACHINE_ARN", "")
 DEMO_KEYS_SECRET = os.environ.get("ZARIYA_DEMO_KEYS_SECRET", "unseen/platform/demo-keys")  # {"keys": {"<key>": "<tenant>"}}
 WORKER_FUNCTION = os.environ.get("ZARIYA_WORKER_FUNCTION", "")
 DEFAULT_ERPS = [e for e in os.environ.get("ZARIYA_DEFAULT_ERPS", "odoo,erpnext").split(",") if e]
+# The tenant's own business name(s), comma separated: tells a parchi WE issued (sale) from a bill we received (purchase).
+OWN_BUSINESS_NAMES = [n.strip() for n in os.environ.get("ZARIYA_OWN_BUSINESS", "").split(",") if n.strip()]

@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "src"))
 os.environ.setdefault("ZARIYA_LOCAL_STORE", str(ROOT / ".local-store"))
 os.environ.setdefault("ZARIYA_LOCAL_KEYS", "dev=demo-karachi-traders")
 os.environ.setdefault("ZARIYA_LLM_CACHE_DIR", str(ROOT / ".llm-cache"))
+os.environ.setdefault("ZARIYA_OWN_BUSINESS", "Al-Noor Traders")
 os.environ.setdefault("ZARIYA_MODELS_STRONG", "us.anthropic.claude-opus-4-6-v1,us.anthropic.claude-opus-4-5-20251101-v1:0,us.amazon.nova-pro-v1:0")
 os.environ.setdefault("ZARIYA_MODELS_FAST", "us.amazon.nova-2-lite-v1:0,us.amazon.nova-pro-v1:0")
 from zariya.service.api import handler  # noqa: E402
