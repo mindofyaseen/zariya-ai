@@ -42,7 +42,9 @@ _WEEKDAYS = {"somwar": 0, "peer": 0, "monday": 0, "mangal": 1, "tuesday": 1, "bu
 
 
 def counterpart_from_filename(filename: str) -> str | None:
-    m = _COUNTERPART.match(filename.rsplit("/", 1)[-1].strip())
+    base = re.sub(r"\s+", " ", filename.rsplit("/", 1)[-1].replace("_", " ")).strip()  # uploads swap spaces for "_"
+    base = re.sub(r"(?i)\.zip$", ".txt", base)
+    m = _COUNTERPART.match(base)
     return m.group(1).strip() if m else None
 
 

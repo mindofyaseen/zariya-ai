@@ -54,7 +54,11 @@ def ingest(store: Store, tenant: str, keys: list[str], use_llm: bool = True) -> 
                 meta = {}
             elif ext == "zip":
                 before = dict(ds.stats)
-                migrate_client_chats(read_zip(raw), ds, use_llm=use_llm)
+                files = read_zip(raw)
+                cp = counterpart_from_filename(name)  # one exported chat: iPhone zips hold "_chat.txt", the name is on the zip
+                if cp and len(files) == 1:
+                    files = [(f"WhatsApp Chat with {cp}.txt", files[0][1])]
+                migrate_client_chats(files, ds, use_llm=use_llm)
                 kind, meta = "whatsapp_chats", {k: ds.stats.get(k, 0) - before.get(k, 0) for k in ds.stats
                                                if isinstance(ds.stats.get(k), (int, float))}
             elif ext == "txt":

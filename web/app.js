@@ -46,8 +46,14 @@ async function boot() {
   const d = await api("GET", "/api/erps");
   ERPS = d.erps;
   const live = ERPS.filter((e) => e.connection === "connected");
-  $("#erppick").innerHTML = "<span class='muted small'>Migrate into:</span>" + ERPS.map((e) =>
-    `<label class="${e.connection !== "connected" ? "off" : ""}" title="${esc(e.connection === "connected" ? "connected" : "not connected yet")}"><input type="checkbox" value="${e.erp}" ${e.connection === "connected" && e.tier === "deep" ? "checked" : ""} ${e.connection !== "connected" ? "disabled" : ""}> ${esc(e.display_name)}</label>`).join("");
+  $("#erppick").innerHTML = "<span class='muted small'>Migrate into:</span>" + ERPS.map((e) => {
+    const on = e.connection === "connected";
+    return `<label class="${on ? "" : "off"}" title="${on ? "connected: ready to migrate" : "account not connected yet: connect it in the ERPs tab"}"><input type="checkbox" value="${e.erp}" ${on && e.tier === "deep" ? "checked" : ""}> ${esc(e.display_name)} <span class="tag ${on ? "good" : ""}">${on ? "● Live" : "○ Connect"}</span></label>`;
+  }).join("") + `<p id="erpnote" class="small muted"></p>`;
+  $$("#erppick input").forEach((i) => i.onchange = () => {
+    const off = $$("#erppick input:checked").map((x) => ERPS.find((e) => e.erp === x.value)).filter((e) => e.connection !== "connected");
+    $("#erpnote").textContent = off.length ? `${off.map((e) => e.display_name).join(", ")}: account abhi connect nahi. ERPs tab mein credentials daal kar "Connect" dabayein, phir yahan migrate karein.` : "";
+  });
   for (const sel of ["#syncerp", "#askerp"]) $(sel).innerHTML = live.map((e) => `<option value="${e.erp}">${esc(e.display_name)}</option>`).join("");
 }
 
@@ -338,11 +344,32 @@ $("#repsend").onclick = async () => { try { const d = await api("POST", "/api/re
 
 // ---------- erps / audit ----------
 function renderErps() {
-  $("#erplist").innerHTML = ERPS.map((e) => `<div class="erp">
+  $("#erplist").innerHTML = ERPS.map((e) => {
+    const on = e.connection === "connected";
+    const form = e.self_hosted ? `<p class="small muted">Self-hosted demo ERP (managed by Zariya).</p>` :
+      `<details ${on ? "" : "open"}><summary class="small">${on ? "Update credentials" : "Connect account"}</summary>
+        <form class="connect" data-erp="${e.erp}">${(e.required_creds || []).map((f) =>
+          `<label class="small">${esc(f)} <input name="${esc(f)}" type="${/secret|password|token|key/.test(f) ? "password" : "text"}" autocomplete="off"></label>`).join("")}
+        <button type="submit">Connect</button> <span class="small result"></span>
+        <p class="small muted">Credentials go straight to AWS Secrets Manager for this business; Zariya never shows them again.</p></form></details>`;
+    return `<div class="erp">
     <div><b>${esc(e.display_name)}</b> <span class="tag ${e.tier === "deep" ? "good" : ""}">${esc(e.tier)}</span>
-    <span class="tag ${e.connection === "connected" ? "good" : ""}">${e.connection === "connected" ? "✓ connected" : "○ " + esc(e.connection)}</span></div>
+    <span class="tag ${on ? "good" : ""}">${on ? "✓ connected" : "○ " + esc(e.connection)}</span></div>
     <p class="small muted">${esc(e.status_note || "")}</p>
-    <p class="small">${Object.entries(e.mapping || {}).map(([k, v]) => `<span class="chip">${esc(k)} → ${esc(v)}</span>`).join(" ")}</p></div>`).join("");
+    <p class="small">${Object.entries(e.mapping || {}).map(([k, v]) => `<span class="chip">${esc(k)} → ${esc(v)}</span>`).join(" ")}</p>${form}</div>`;
+  }).join("");
+  $$("form.connect").forEach((f) => f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const out = f.querySelector(".result");
+    const creds = Object.fromEntries([...new FormData(f)].filter(([, v]) => String(v).trim()));
+    out.textContent = "Checking…";
+    try {
+      const r = await api("POST", `/api/erps/${f.dataset.erp}/connect`, { credentials: creds });
+      out.textContent = r.connection === "connected" ? "✓ Connected" : r.missing ? `Missing: ${r.missing.join(", ")}` : `Error: ${(r.health || {}).error || r.connection}`;
+      f.reset();
+      await boot(); renderErps();
+    } catch (err) { out.textContent = "Error: " + err.message; }
+  });
 }
 async function loadAudit() {
   const { audit } = await api("GET", "/api/audit");

@@ -346,7 +346,8 @@ def route(method: str, path: str, body: dict, tenant: str, actor: str, role: str
         status = registry.credential_status(sm(), config.SECRET_PREFIX, tenant)
         caps = {c["erp"]: c for c in registry.capabilities()}
         return resp(200, {"erps": [s.__dict__ | {"connection": status.get(s.erp, "missing"), "selected": s.erp in context.erps(),
-                                                 "capabilities": caps[s.erp]["ops"]} for s in registry.skills()]})
+                                                 "capabilities": caps[s.erp]["ops"], "required_creds": registry.REQUIRED_CREDS.get(s.erp, []),
+                                                 "self_hosted": s.erp in registry.SELF_HOSTED} for s in registry.skills()]})
     if method == "GET" and path == "/api/erps/capabilities":
         return resp(200, {"adapters": registry.capabilities()})
     if (g := m(r"^/api/erps/([a-z_]+)/connect$", path)) and method == "POST":
@@ -390,6 +391,12 @@ def route(method: str, path: str, body: dict, tenant: str, actor: str, role: str
         if not files:
             raise ValueError("no files")
         erps = [e for e in body.get("erps", context.erps()) if e in registry.ADAPTERS]
+        if not erps:
+            raise ValueError("pick at least one ERP")
+        status = {e: "connected" for e in erps} if st.local else registry.credential_status(sm(), config.SECRET_PREFIX, tenant, only=erps)
+        missing = [registry.ADAPTERS[e].skill.display_name for e in erps if status.get(e) != "connected"]
+        if missing:
+            raise ValueError(f"{', '.join(missing)}: account abhi connect nahi hua. ERPs tab mein credentials daal kar Connect karein, phir migrate karein.")
         return _start_job(st, tenant, {"files": files, "erps": erps, "use_llm": body.get("use_llm", True)})
 
     if method == "POST" and path == "/api/erp-switch":

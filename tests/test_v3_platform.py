@@ -288,3 +288,16 @@ def test_network_never_mixes_similar_customers():
         ds.parties[p.id] = p
     names = {ds.parties[i].name for i in _party_ids(ds, "Bilal Malik General Store", "customer")}
     assert "Bilal Malik General Store" in names and "Nadeem Malik General Store" not in names and "Bilal Unar General Store" not in names
+
+
+def test_rules_never_turn_money_into_items_and_know_coils():
+    from zariya.extract.events import rule_extract
+    assert rule_extract([(1, "Gulberg Lights wale keh rahe hain Monday ko 10 hazar denge")]) == []
+    ev = rule_extract([(1, "Haji Rafiq ko 5 coil Fast Cable 7/29 14,500 wala diye")])
+    assert ev and ev[0]["lines"][0]["unit"] == "coil" and ev[0]["lines"][0]["item"].startswith("Fast")  # resolved to "Fast Cable 7/29" against the master list
+
+
+def test_iphone_zip_export_name_gives_the_customer():
+    from zariya.parsers.client_chat import counterpart_from_filename
+    assert counterpart_from_filename("WhatsApp_Chat_-_Haji_Rafiq___Sons.zip") == "Haji Rafiq Sons"
+    assert counterpart_from_filename("_chat.txt") is None

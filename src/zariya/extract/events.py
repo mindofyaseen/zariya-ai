@@ -90,8 +90,11 @@ def validate_events(events: Any) -> list[dict]:
 
 # ------------------------------------------------------------------ rule-based fallback
 _SALE_RE = re.compile(
-    r"(?i)^(?P<party>[a-z][a-z .]{1,40}?)\s+(?:ko|ke liye|k liye)\s+(?P<qty>\d+(?:\.\d+)?|[a-z]+)\s*(?P<unit>ctn|carton|cartons|crtn|darjan|dozen|kg|kilo|pcs|bori|bag|box|dabba|peti)?\s+(?P<item>[a-z0-9 .]+?)\s*(?:@|rate|ka|ki|ke|,)?\s*(?P<rate>[\d.,]+\s*k?)?\s*(?:wala|walay|per)?\s*(?:diya|diye|di|bheja|bheje|bhej diya|bhej diye|de diye|de diya|bech|becha|sale)?\b.*$")
+    r"(?i)^(?P<party>[a-z][a-z .]{1,40}?)\s+(?:ko|ke liye|k liye)\s+(?P<qty>\d+(?:\.\d+)?|[a-z]+)\s*(?P<unit>ctn|carton|cartons|crtn|darjan|dozen|kg|kilo|pcs|bori|bag|box|dabba|peti|coil|coils|roll|tin)?\s+(?P<item>[a-z0-9 .]+?)\s*(?:@|rate|ka|ki|ke|,)?\s*(?P<rate>[\d.,]+\s*k?)?\s*(?:wala|walay|per)?\s*(?:diya|diye|di|bheja|bheje|bhej diya|bhej diye|de diye|de diya|bech|becha|sale)?\b.*$")
 _PAY_RE = re.compile(r"(?i)^(?P<party>[a-z][a-z .]{1,40}?)\s+(?:ne|se)\s+(?P<amt>[\d.,]+\s*k?|[a-z ]+?(?:hazar|sau|lakh))\s*(?:rs|rupay|rupees)?\s*(?:jama|diye|de diye|bheje|bhej diye|wasool|received|payment|online)")
+
+
+_MONEY_WORD = re.compile(r"(?i)^(hazar|hazaar|hzr|lakh|lac|rupay|rupaye|rupees?|rs\.?|pkr|k)(\W|$)")  # "10 hazar denge" is money, not an item
 
 
 def rule_extract(lines: list[tuple[int, str]]) -> list[dict]:
@@ -104,7 +107,7 @@ def rule_extract(lines: list[tuple[int, str]]) -> list[dict]:
                            "source_line": n, "confidence": 0.7, "note": "rule: payment pattern"})
             continue
         m = _SALE_RE.match(t)
-        if m and parse_number(m.group("qty")) is not None:
+        if m and parse_number(m.group("qty")) is not None and not _MONEY_WORD.match(m.group("item").strip()):
             events.append({"kind": "sale", "party": m.group("party").strip(), "lines": [{
                 "item": m.group("item").strip(), "qty": m.group("qty"), "unit": m.group("unit"), "rate": m.group("rate")}],
                 "source_line": n, "confidence": 0.6, "note": "rule: sale pattern"})

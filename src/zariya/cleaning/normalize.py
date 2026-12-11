@@ -60,7 +60,8 @@ def parse_number(text: str | float | int | None) -> float | None:
 # ---------------------------------------------------------------- units
 UNIT_SYNONYMS = {
     "carton": ["carton", "cartons", "ctn", "ctns", "crtn", "cartan", "kartan", "peti", "petti", "dabba bara"],
-    "pcs": ["pcs", "pc", "tin", "tins", "bottle", "bottles", "piece", "pieces", "adad", "nag", "unit", "units", "nos", "packet", "packets", "pkt"],
+    "pcs": ["pcs", "pc", "tin", "tins", "bottle", "bottles", "piece", "pieces", "adad", "nag", "unit", "units", "nos", "packet", "packets", "pkt",
+            "coil", "coils", "roll", "rolls", "set", "sets"],
     "kg": ["kg", "kgs", "kilo", "kilos", "kilogram", "kg."],
     "dozen": ["dozen", "dzn", "darjan", "darjen", "drjn"],
     "litre": ["litre", "liter", "ltr", "l", "litre."],
