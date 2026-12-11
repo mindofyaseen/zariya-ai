@@ -47,7 +47,7 @@ def test_drafts_approve_reply_followup(st):
     r = recovery.decide(st, T, d["id"], "approve", "owner", text="Edited text")
     assert r["status"] == "sent" and r["edited"] and r["text_before"]
     assert st.query(T, "OUTBOX#")[0]["approval_id"] == r["approval_id"]
-    with pytest.raises(ValueError):
+    with pytest.raises(PermissionError, match="conflict"):
         recovery.decide(st, T, d["id"], "approve", "owner")  # cannot send twice
 
     r = recovery.record_reply(st, T, d["id"], "jumma ko 19,000 kar dunga", "owner", today="2026-12-10")

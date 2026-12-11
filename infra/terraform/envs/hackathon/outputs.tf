@@ -1,6 +1,11 @@
 output "odoo_url" { value = module.compute_erp.odoo_url }
 output "erpnext_url" { value = module.compute_erp.erpnext_url }
+output "dolibarr_url" { value = module.compute_erp.dolibarr_url }
 output "erp_instance_id" { value = module.compute_erp.instance_id }
+output "admin_key" {
+  value     = module.api.admin_key
+  sensitive = true
+}
 output "uploads_bucket" { value = module.storage.bucket }
 output "table_name" { value = module.data.table_name }
 output "app_url" { value = module.web.url }

@@ -4,6 +4,16 @@ Short record of *why* things are the way they are. Newest first.
 
 | Date (PKT) | Decision | Why |
 |---|---|---|
+| 2026-12-11 | **Scope v3 approved and built** (multi-business platform, Zariya Agent, Guardrails 2.0, admin API, Dolibarr, network/drift/money twists). Terraform apply allowed without asking each time, except anything that adds cost. | Yaseen's direction: agentic layer over any ERP, many businesses, admin monitoring, backend only (partner rebuilds UI). |
+| 2026-12-11 | **Roles per route** in one table (`service/api.py::ROUTES`); the same table generates the OpenAPI spec. Admin keys act inside a business only with `x-zariya-tenant`, and every write there is audited (`admin.act_in_business`). | One place to review permissions; the partner's UI gets an accurate spec. |
+| 2026-12-11 | **Per-request business context** (`context.py`, contextvars) replaces config globals; reset at the end of every request/worker run. | A warm Lambda must never carry business A's profile into business B's request (a real test leak was found and fixed). |
+| 2026-12-11 | **Optimistic concurrency** for every decision (`store.transition`, `put_new`, top-level `st` attribute). | Double clicks and two approvers must never write to an ERP twice. |
+| 2026-12-11 | **Dolibarr 24 self-hosted** on the same ERP host (MariaDB + Dolibarr, 512 MB limit each, no new cost). Adapter `max_threads = 1`. | A third deep ERP for the network demo at zero cost. Live run showed duplicate invoice numbers and deadlocks with parallel writers. |
+| 2026-12-11 | **Zariya Network**: a link needs both owners' consent; only documents between the two businesses are compared; who sells is detected from the data; each business's decisions are separate; "agree" only creates a *pending* proposal in that business's own books. The party is the single best name match, never a fuzzy family. | Privacy between businesses; a first version matched "Nadeem Malik General Store" for "Bilal Malik General Store". |
+| 2026-12-11 | Demo business 2 is **Bilal Malik General Store** (Dolibarr), one of Al-Noor's 500 customers; his book (`sample_data/bilal_store_network`) has 4 planted differences. | Keeps the 500-set answer key untouched. |
+| 2026-12-11 | **Agent answers on non-Claude models use the tools' fixed wording**; `<thinking>` tags are stripped. | Nova leaked reasoning tags and produced a bad Roman Urdu word in a live test. |
+| 2026-12-11 | `books/full.json` (full history) is saved at parse; `BOOKS#written#<erp>` at finalize; drift falls back to the newest finished job for older migrations. | Network and drift need history and "what Zariya wrote". |
+| 2026-12-11 | Schedules send `tenant: "platform"`: the morning report fans out to every active business, demo reset to every demo business. | Multi-business. |
 | 2026-12-11 | **Scope v2 approved** (Yaseen, ~16:30): scale to 500/5,000 customers, reconciliation (Leakage Finder, Galti Pakar), credit score, Udhaar Recovery Agent, Subah ki report, judge button, Amplify Hosting. Real WhatsApp deferred. | Make the demo realistic at distributor scale and add owner-visible value beyond migration. |
 | 2026-12-11 | **Cut-over migration:** default cut-over = first day of the latest month; older book sales and payments fold into opening udhaar (dated cut-over − 1); WhatsApp-only documents are held as findings, never written. | Standard ERP go-live practice; keeps ERP writes to about 1/3 and keeps unverified chat entries out of the books. |
 | 2026-12-11 | Insights (credit, findings, daily series) are computed **before** cut-over, from the full history; stored at `insights/latest.json` + `insights/held.json`. | Credit and leakage need the whole history. |
@@ -35,3 +45,7 @@ Short record of *why* things are the way they are. Newest first.
 - Web deploy: `python scripts/deploy_web.py` (Amplify app `terraform output amplify_app_id`). App URL: `terraform output amplify_url`.
 - Schedules: `unseen-morning-report` (08:00 Asia/Karachi) and `unseen-demo-reset` (04:00) invoke the worker with `{action, tenant}`.
 - Scale sample sets: `python scripts/make_scale_data.py --clients 500|5000` (fictional, with `answer_key.json`).
+- Scope v3 cloud setup/E2E: `python scripts/setup_network_demo.py <app_url> [--skip-migrate] [--alnoor] [--relink]` (admin key from `terraform output -raw admin_key`, never printed).
+- Dolibarr: `https://dolibarr-18-206-33-15.sslip.io` (install: `scripts/erp_host/dolibarr.sh` over `scripts/ssm_run.py`; key: `scripts/bootstrap_dolibarr.py`).
+- Admin page: `/admin.html` ("Judge view" gives a read-only platform session).
+- Known cloud artifact: in Al-Noor's chat "4,600 cash mil gaye" is read by the LLM as a separate receipt, so the network shows one extra payment difference on 06/11.

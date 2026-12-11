@@ -102,10 +102,11 @@ def decide(store: Store, tenant: str, rid: str, decision: str, actor: str, text:
     The owner may edit the text before approving; the edit is audited."""
     r = store.get(tenant, f"RECOVERY#{rid}")
     if not r or r["status"] != "draft":
-        raise ValueError("draft not open")
+        raise PermissionError(f"conflict: this reminder is already {r['status']}" if r else "draft not found")
     if decision == "reject":
         r |= {"status": "rejected", "decided_by": actor}
-        store.put(tenant, f"RECOVERY#{rid}", r)
+        if not store.transition(tenant, f"RECOVERY#{rid}", "draft", r):
+            raise PermissionError("conflict: someone else decided this reminder at the same moment")
         store.audit(tenant, actor, "recovery.reject", {"draft": rid, "party": r["party"]})
         return r
     if decision != "approve":
@@ -113,6 +114,8 @@ def decide(store: Store, tenant: str, rid: str, decision: str, actor: str, text:
     edited = bool(text and text.strip() and text.strip() != r["text"])
     if edited:
         r["text_before"], r["text"] = r["text"], text.strip()[:1500]
+    if not store.transition(tenant, f"RECOVERY#{rid}", "draft", r | {"status": "sending", "claimed_by": actor}):
+        raise PermissionError("conflict: someone else is sending this reminder right now")  # never sent twice
     approval = new_id("A")
     store.audit(tenant, actor, "recovery.approve", {"draft": rid, "approval": approval, "party": r["party"], "amount": r["outstanding"],
                                                      "edited": edited})

@@ -23,7 +23,12 @@ You can also use the AWS Console: Secrets Manager → Store a new secret → Oth
 | `sap_b1` | `service_layer_url`, `company_db`, `username`, `password` | Your B1 partner sandbox (Service Layer, usually `https://host:50000/b1s/v1`). |
 | `netsuite` | `account_id`, `consumer_key`, `consumer_secret`, `token_id`, `token_secret` | Setup → Integration (TBA enabled) → access token for a role with REST web services. |
 | `dynamics_bc` | `tenant_id`, `client_id`, `client_secret`, `environment` (e.g. `sandbox`), `company_id` | Entra ID app registration with the `API.ReadWrite.All` app permission → register it in BC (*Microsoft Entra Applications*) → company id from `GET /companies`. |
+| `sage` | `client_id`, `client_secret`, `refresh_token` | developer.sage.com → app → OAuth (authorization code) against a UK/IE/CA trial business. Rotates; written back. *Connector tier: not live-tested yet.* |
+| `tally` | `url`, `company` | TallyPrime on a Windows PC with *Connectivity → TallyPrime acts as Server* (port 9000), exposed through a private tunnel URL; `company` = the open company's exact name. *Connector tier: not live-tested yet.* |
 | `odoo` / `erpnext` | managed by `scripts/bootstrap_erps.py` | Already set up for the demo hosts. |
+| `dolibarr` | `url`, `api_key` | Managed by `scripts/bootstrap_dolibarr.py` (demo business `demo-bilal-store`). The login API is enabled only for the moment the key is issued, then switched off again. |
+
+**From the API (Scope v3):** an owner (or the platform admin acting in a business) can call `POST /api/erps/<erp>/connect` with `{"credentials": {...}}`. Zariya writes the secret under that business's own prefix, runs a health check, and never returns or logs the values. Unknown field names are dropped.
 
 After the secret exists, select the ERP on the **Migrate** screen. The first run is a normal migration: plan → your approval → write. If authentication fails, the job shows the ERP's own error message, and the secret value is never shown.
 

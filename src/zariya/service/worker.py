@@ -1,10 +1,13 @@
 """Worker Lambda. Invoked by Step Functions (migration workflow) and asynchronously by the API
-(photo sync). Actions: parse, await_approval, execute, finalize, sync_photo."""
+(photo sync) and EventBridge Scheduler. Actions: parse, await_approval, execute, finalize, fail, sync_photo,
+morning_report, morning_report_all, demo_reset. Every action runs inside its business's context (profile, ERPs)."""
 from __future__ import annotations
 
 import time
 
-from .. import config
+import os
+
+from .. import config, context, platform
 from ..migration import apply_cutover, build_plan, default_cutover, execute, unique_ids, xray_report
 from ..store import default_store
 from .common import adapter, ingest, jlog, load_links, load_master, merge_master, save_links, save_master
@@ -61,20 +64,52 @@ def insights(ds) -> dict:
                                      ("leakage", "mismatch", "payment_not_in_books")}}}
 
 
-def handler(event, context=None):
-    action, tenant = event["action"], event["tenant"]
+DEMO_TENANTS = [t for t in os.environ.get("ZARIYA_DEMO_TENANTS", f"{config.DEMO_TENANT},demo-bilal-store").split(",") if t]
+
+
+def handler(event, lambda_context=None):
+    action, tenant = event["action"], event.get("tenant", platform.PLATFORM)
     st = _store()
     jlog("worker.start", action=action, tenant=tenant, job=event.get("job_id"))
+    if tenant != platform.PLATFORM:
+        context.bind(tenant, "system", platform.get_profile(st, tenant))
+    try:
+        return _run(action, tenant, event, st, lambda_context)
+    finally:
+        try:
+            platform.flush_usage(st, context.take_usage())
+        except Exception:
+            pass
+        context.reset()
+
+
+def _run(action, tenant, event, st, context_=None):
+    context = context_  # Lambda context (remaining time); the business context lives in the module `context`
+    from .. import context as bizctx
+
+    if action == "morning_report_all":  # one schedule for every active business
+        out = {}
+        for p in platform.list_tenants(st):
+            if p.get("status", "active") != "active":
+                continue
+            try:
+                bizctx.bind(p["id"], "system", p)
+                out[p["id"]] = _run("morning_report", p["id"], {"tenant": p["id"]}, st)
+            except Exception as e:  # one business failing never stops the others
+                out[p["id"]] = {"error": type(e).__name__}
+        return out
 
     if action == "morning_report":  # EventBridge Scheduler, 08:00 Asia/Karachi
         from .. import briefing
         ins = st.get_blob(tenant, "insights/latest.json")
-        rep = briefing.build(st, tenant, ins, (config.OWN_BUSINESS_NAMES or ["Al-Noor Traders"])[0])
+        rep = briefing.build(st, tenant, ins, bizctx.business_name())
         return {"sent": briefing.send(st, tenant, rep)["id"], "date": rep["date"]}
 
     if action == "demo_reset":  # EventBridge Scheduler, daily: clears the judges' app state, keeps ERP data + audit
-        if tenant != config.DEMO_TENANT:
-            raise PermissionError("demo_reset only runs on the demo tenant")
+        if tenant == platform.PLATFORM:
+            return {t: _run("demo_reset", t, {"tenant": t}, st) for t in DEMO_TENANTS}
+        if tenant not in DEMO_TENANTS:
+            raise PermissionError("demo_reset only runs on demo businesses")
         n = 0
         for prefix in ("RECOVERY#", "OUTBOX#", "FINDING#", "REPORT#"):
             for sk in st.keys(tenant, prefix, limit=5000):
@@ -87,9 +122,13 @@ def handler(event, context=None):
 
     if action == "parse":
         job = _job(tenant, event["job_id"])
+        src = str(job.get("source") or "")
+        if src.startswith("erp:"):  # ERP badlo: the source is another ERP, already clean; no reconcile, no new insights
+            return _parse_erp_switch(st, tenant, job, src[4:])
         ds, reports = ingest(st, tenant, job["files"], use_llm=job.get("use_llm", True))
         # insights use the full history (before cut-over): credit score, findings, payment promises
         ins = insights(ds)
+        st.put_blob(tenant, "books/full.json", ds.to_dict())  # Zariya Network + staff view read the full history
         st.put_blob(tenant, f"jobs/{job['id']}/insights.json", ins)
         st.put_blob(tenant, "insights/latest.json", ins | {"job": job["id"]})
         cut = apply_cutover(ds, job.get("cutover") or default_cutover(ds)) if job.get("cutover", "auto") else None
@@ -144,9 +183,10 @@ def handler(event, context=None):
                     pass
 
         res = execute(ds, lambda: adapter(tenant, erp), on_progress=on_progress, existing_links=load_links(st, tenant, erp),
-                      threads=config.ERP_WRITE_THREADS, deadline=deadline,
+                      threads=min(config.ERP_WRITE_THREADS, _max_threads(erp)), deadline=deadline,
                       checkpoint=lambda links: save_links(st, tenant, erp, links), checkpoint_every=200)
         save_links(st, tenant, erp, res["links"])
+        bizctx.add_usage("erp_writes", res["summary"]["ok"])
         prev = st.get_blob(tenant, f"jobs/{job['id']}/result_{erp}.json") if event.get("chunk") else None
         merged = _merge_results(prev, res)
         st.put_blob(tenant, f"jobs/{job['id']}/result_{erp}.json", merged)
@@ -164,6 +204,8 @@ def handler(event, context=None):
         from ..canonical import Dataset
         ds = Dataset.from_dict(st.get_blob(tenant, f"jobs/{job['id']}/dataset.json"))
         save_master(st, tenant, merge_master(load_master(st, tenant), ds))
+        for r in event.get("results", []):  # drift detector compares each ERP with what Zariya wrote there
+            st.put(tenant, f"BOOKS#written#{r['erp']}", {"job": job["id"], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
         job.update(status="done", results={r["erp"]: {k: r[k] for k in ("ok", "errors", "skipped")} for r in event.get("results", [])})
         job.pop("task_token", None)
         _save(tenant, job)
@@ -183,8 +225,32 @@ def handler(event, context=None):
         raw = st.get_blob(tenant, event["key"], as_json=False)
         name = event["key"].rsplit("/", 1)[-1]
         _, meta = read_photo(name, raw, Dataset())
+        ins = st.get_blob(tenant, "insights/latest.json")
         ps = propose(st, tenant, load_master(st, tenant), photo_events=meta["events"], transcript=meta["transcript"],
-                     photo_name=name, sender=event.get("sender", "owner"), channel="photo")
+                     photo_name=name, sender=event.get("sender", "owner"), channel="photo", insights=ins,
+                     settings=bizctx.profile().get("settings"))
         return {"proposals": [p["id"] for p in ps]}
 
     raise ValueError(f"unknown action {action}")
+
+
+def _parse_erp_switch(st, tenant: str, job: dict, src_erp: str) -> dict:
+    """ERP badlo: export master data + opening udhaar + stock from the source ERP, then the normal plan/approval."""
+    ds = adapter(tenant, src_erp).export_dataset(time.strftime("%Y-%m-%d"))
+    unique_ids(ds)
+    st.put_blob(tenant, f"jobs/{job['id']}/dataset.json", ds.to_dict())
+    plan = build_plan(ds, job["erps"], None)
+    st.put_blob(tenant, f"jobs/{job['id']}/plan.json", plan)
+    xr = xray_report(ds)
+    st.put_blob(tenant, f"jobs/{job['id']}/xray.json", xr)
+    job.update(status="planned", files_report=[{"file": f"{src_erp} (live ERP export)", "parties": len(ds.parties), "items": len(ds.items),
+                                                "openings": len(ds.openings), "stock": len(ds.stock)}],
+               plan_hash=plan["hash"], plan_counts=plan["counts"], health_before=plan["health_before"], health_after=plan["health_after"],
+               xray_total=xr["total"], warnings=ds.warnings[:50], plan_amounts=plan["amounts"], stats=_small(ds.stats))
+    _save(tenant, job)
+    return {"tenant": tenant, "job_id": job["id"], "erps": job["erps"], "plan_hash": plan["hash"]}
+
+
+def _max_threads(erp: str) -> int:
+    from ..adapters.registry import ADAPTERS
+    return getattr(ADAPTERS.get(erp), "max_threads", 1)

@@ -286,6 +286,18 @@ class OdooAdapter(ERPAdapter):
                  "qty": l["quantity"], "amount": l["price_subtotal"], "doc": l["move_id"][1],
                  "ref_url": self.link("account.move", l["move_id"][0])} for l in lines]
 
+    def parties(self) -> list[dict]:
+        rows = self.call("res.partner", "search_read", [["|", ["customer_rank", ">", 0], ["supplier_rank", ">", 0]]],
+                         {"fields": ["name", "ref", "phone", "city", "customer_rank", "supplier_rank"]})
+        return [{"name": r["name"], "ref": r["ref"] or "", "phone": r["phone"] or "", "city": r["city"] or "",
+                 "roles": (["customer"] if r["customer_rank"] else []) + (["supplier"] if r["supplier_rank"] else [])} for r in rows]
+
+    def items(self) -> list[dict]:
+        rows = self.call("product.product", "search_read", [[["sale_ok", "=", True]]],
+                         {"fields": ["name", "default_code", "uom_id", "list_price", "standard_price"]})
+        return [{"name": r["name"], "ref": r["default_code"] or "", "uom": (r["uom_id"] or [0, "Units"])[1],
+                 "sale_price": r["list_price"], "cost_price": r["standard_price"]} for r in rows]
+
     def stock_levels(self) -> list[dict]:
         prods = self.call("product.product", "search_read", [[["default_code", "like", "I-"]]], {"fields": ["name", "qty_available", "uom_id"]})
         return [{"item": p["name"], "qty": p["qty_available"], "uom": p["uom_id"][1], "ref_url": self.link("product.product", p["id"])} for p in prods]

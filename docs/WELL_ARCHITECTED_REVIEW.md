@@ -22,3 +22,17 @@ Scope: everything in `infra/terraform` plus the app. Status: ✅ good · ⚠️ 
 | Performance Efficiency | Rules first, bounded parallel LLM; blocking-based resolution; 500 set parses in ~40 s on AWS, 5,000 in 13.5 s locally (rules). | Bedrock latency at the AI step. | Cap on AI messages; cached mode for the demo. |
 | Cost Optimization | Cut-over writes about 1/3 of the history; serverless pay-per-use; DynamoDB TTL cleans rate counters. | No budget alarm (owner decision). | Accepted. |
 | Sustainability | Fewer LLM calls (rules read ~98% of messages); no always-on compute except the demo ERP host. | ERP host runs 24/7. | Stop it after the hackathon. |
+
+
+## Scope v3 review (2026-12-11, night)
+
+Mini-review against the six pillars (the full aws-well-architected-review skill run is left for after the hackathon).
+
+| Pillar | Status | Risk | Fix / accepted |
+|---|---|---|---|
+| Operational Excellence | Per-business usage metering + EMF metrics; admin overview shows health (green/amber/red) with reasons per business; schedules fan out per business; scripted cloud E2E. | No alarms on per-business metrics yet. | Next: CloudWatch alarms on guardrail blocks and ERP write errors. |
+| Security | Roles per route (one table, tested); keys stored as SHA-256 hashes; admin impersonation audited; credentials API never returns values; 9 guardrail layers with PII-masked events; network needs two-sided consent and shows only shared documents; Dolibarr login API kept off. | Admin key is a long-lived shared secret. | Accepted for the demo; move to Cognito/IAM Identity Center later. |
+| Reliability | Optimistic concurrency on every decision; resumable chunked writes; per-ERP writer limit (Dolibarr 1); one business failing never stops the morning report for others. | Third ERP on the same EC2 host. | Memory-capped containers; host has 13 GB free. |
+| Performance Efficiency | Insights cached 30 s per warm Lambda; ERPNext reads paged; agent capped at 6 steps and 5,000 chars per tool result. | Admin overview reads every business (N queries). | Fine at demo scale; pre-aggregate per business later. |
+| Cost Optimization | Dolibarr added with no new resource; estimated cost per business shown in the admin view (~$0.03 so far). | Estimates, not billing data. | Labelled as estimate; Cost Explorer is the truth. |
+| Sustainability | Rules first, LLM only where needed; fallback models use deterministic wording (fewer tokens). | ERP host 24/7. | Stop after the hackathon. |

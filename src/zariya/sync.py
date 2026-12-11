@@ -44,9 +44,53 @@ def summarize(kind: str, obj: Any, ds: Dataset) -> str:
     return kind
 
 
+def fingerprint(kind: str, obj: dict, lines: list[dict]) -> str:
+    """Same party, same day, same amount/items = probably the same entry sent twice."""
+    import hashlib
+    core = [kind, obj.get("party_id") or obj.get("item_id"), obj.get("date"), round(float(obj.get("amount") or 0), 2),
+            sorted((l["item_id"], round(l["qty"], 3), round(l["rate"], 2)) for l in lines)]
+    return hashlib.sha1(repr(core).encode()).hexdigest()[:12]
+
+
+def annotate(store: Store, tenant: str, p: dict, *, insights: dict | None = None, settings: dict | None = None) -> dict:
+    """Conflict and risk checks on a new proposal (nothing is blocked; the owner sees why and decides):
+    - duplicate_of: an open or approved proposal with the same fingerprint (sent twice / two staff, same sale);
+    - risk: udhaar risk alert for a credit sale to a C/D customer;
+    - high_value: above the business's approval threshold (never auto-approved)."""
+    settings = settings or {}
+    if p.get("kind") in ("sale", "purchase", "payment", "stock"):
+        p["fingerprint"] = fingerprint(p["kind"], p["object"], p.get("lines", []))
+        for q in store.query(tenant, "PROPOSAL#", limit=300):
+            if q.get("id") != p["id"] and q.get("fingerprint") == p["fingerprint"] and q.get("status") in ("pending", "approving", "approved"):
+                p["duplicate_of"] = q["id"]
+                p.setdefault("checks", []).append({"kind": "duplicate", "level": "warn",
+                                                   "text": f"Yehi entry pehle bhi aa chuki hai ({q.get('sender')}, {q.get('status')}). Do baar to nahi?"})
+                break
+    total = 0.0
+    if p.get("kind") in ("sale", "purchase"):
+        total = sum(l["qty"] * l["rate"] for l in p.get("lines", []))
+    elif p.get("kind") == "payment":
+        total = float(p["object"].get("amount") or 0)
+    if total > float(settings.get("approval_threshold", 100000)):
+        p["high_value"] = True
+        p.setdefault("checks", []).append({"kind": "high_value", "level": "warn",
+                                           "text": f"Bari raqam: Rs {total:,.0f} (aap ki limit Rs {float(settings.get('approval_threshold', 100000)):,.0f})"})
+    if p.get("kind") == "sale":
+        from .risk import check_credit_sale
+        credit = round(total - float(p["object"].get("paid") or 0), 2)
+        r = check_credit_sale(insights, party_id=p["object"].get("party_id"), name=(p.get("party") or {}).get("name"),
+                              new_credit=credit, settings=settings)
+        if r["level"] != "ok":
+            p["risk_alert"] = r
+            p.setdefault("checks", []).append({"kind": "credit_risk", "level": r["level"], "text": r.get("message") or "; ".join(r["reasons"])})
+    p["needs_confirm"] = any(c["level"] == "warn" for c in p.get("checks", []))
+    return p
+
+
 def propose(store: Store, tenant: str, master: Dataset, *, text: str | None = None, sender: str = "owner",
             channel: str = "whatsapp", photo_events: list[dict] | None = None, photo_name: str = "",
-            transcript: list[str] | None = None, use_llm: bool = True) -> list[dict]:
+            transcript: list[str] | None = None, use_llm: bool = True, insights: dict | None = None,
+            settings: dict | None = None) -> list[dict]:
     """Turn one inbound message into pending proposals (stored). Does not touch the ERP."""
     before = copy.deepcopy(master)
     work = copy.deepcopy(master)
@@ -54,7 +98,7 @@ def propose(store: Store, tenant: str, master: Dataset, *, text: str | None = No
     if photo_events is not None:
         events = validate_events(photo_events)
         lookup = {i + 1: (today, t) for i, t in enumerate(transcript or [])}
-        events_to_dataset(events, lookup, "photo", photo_name, work, default_date=today)
+        events_to_dataset(events, lookup, "photo" if channel == "photo" else "message", photo_name, work, default_date=today)
         raw = "\n".join(transcript or [])
     else:
         lines = [(1, f"{sender}: {text}")]
@@ -87,6 +131,7 @@ def propose(store: Store, tenant: str, master: Dataset, *, text: str | None = No
                  "party": work.parties[party_id].__dict__ | {"provenance": []} if party_id else None,
                  "items": {l.item_id: work.items[l.item_id].__dict__ | {"provenance": []} for l in getattr(o, "lines", [])},
                  "cites": [pv.cite() for pv in o.provenance]}
+            annotate(store, tenant, p, insights=insights, settings=settings)
             store.put(tenant, f"PROPOSAL#{pid}", p)
             proposals.append(p)
     if not proposals:
@@ -129,21 +174,47 @@ def _bump(store: Store, tenant: str, field: str) -> None:
 
 
 def decide(store: Store, tenant: str, pid: str, decision: str, actor: str, adapter: ERPAdapter | None = None,
-           links: dict | None = None, edits: dict | None = None) -> dict:
-    """decision: approve | reject. approve writes to the ERP (live mode: stock moves too). Audited."""
-    p = store.get(tenant, f"PROPOSAL#{pid}")
+           links: dict | None = None, edits: dict | None = None, confirm: bool = False) -> dict:
+    """decision: approve | reject. approve writes to the ERP (live mode: stock moves too). Audited.
+
+    Conflict safety: the proposal is first *claimed* (pending -> approving) with a conditional write, so two
+    people approving the same entry at once, or a double click, can never write it to the ERP twice. If the
+    ERP write fails the claim is released (back to pending, with the error) so it can be retried."""
+    from .context import add_usage
+    sk = f"PROPOSAL#{pid}"
+    p = store.get(tenant, sk)
     if not p or p["status"] != "pending":
-        raise ValueError("proposal not pending")
+        state = p["status"] if p else "missing"
+        raise PermissionError(f"conflict: this entry is already {state}" if p else "proposal not found")
     if decision == "reject":
         p["status"] = "rejected"
-        store.put(tenant, f"PROPOSAL#{pid}", p)
+        p |= {"decided_by": actor, "decided_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        if not store.transition(tenant, sk, "pending", p):
+            raise PermissionError("conflict: someone else decided this entry at the same moment")
         _bump(store, tenant, "rejected")
         store.audit(tenant, actor, "sync.reject", {"proposal": pid, "summary": p["summary"]})
         return p
     if adapter is None:
         raise ValueError("approve needs an ERP")
-    links = links if links is not None else {}
+    if p.get("needs_confirm") and not confirm:
+        raise PermissionError("this entry has warnings (" + "; ".join(c["text"] for c in p.get("checks", []) if c["level"] == "warn")[:300]
+                              + "): approve again with confirm=true")
+    claimed = dict(p) | {"status": "approving", "claimed_by": actor}
+    if not store.transition(tenant, sk, "pending", claimed):
+        raise PermissionError("conflict: someone else is approving this entry right now")
+    try:
+        return _approve(store, tenant, p, actor, adapter, links if links is not None else {}, edits, confirm, add_usage)
+    except Exception as e:
+        p |= {"status": "pending", "last_error": str(e)[:300]}
+        store.put(tenant, sk, p)
+        raise
+
+
+def _approve(store: Store, tenant: str, p: dict, actor: str, adapter: ERPAdapter, links: dict, edits: dict | None,
+             confirm: bool, add_usage) -> dict:
+    pid = p["id"]
     edited = bool(edits)
+    before_total = sum(l["qty"] * l["rate"] for l in p["lines"]) if p["lines"] else float(p["object"].get("amount") or 0)
     obj = dict(p["object"])
     if edits:  # owner corrected qty/rate/amount: apply on the canonical object, never free text
         for k in ("amount", "paid"):
@@ -190,10 +261,18 @@ def decide(store: Store, tenant: str, pid: str, decision: str, actor: str, adapt
         ref = adapter.set_stock(StockLevel(obj["item_id"], obj["qty"], obj["uom"], prov), it[obj["item_id"]])
     else:
         raise ValueError(kind)
+    after_total = sum(l["qty"] * l["rate"] for l in p["lines"]) if p["lines"] else float(obj.get("amount") or 0)
+    if edited:
+        p["object"] = obj
     p |= {"status": "approved", "erp": adapter.key, "erp_ref": ref.__dict__, "edited": edited, "decided_by": actor,
-          "decided_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+          "decided_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "edit_delta": round(after_total - before_total, 2),
+          "confirmed_warnings": bool(confirm and p.get("needs_confirm"))}
+    p.pop("last_error", None)
     store.put(tenant, f"PROPOSAL#{pid}", p)
+    add_usage("erp_writes", 1, tenant)
+    add_usage("approvals", 1, tenant)
     _bump(store, tenant, "edited" if edited else "approved")
     store.audit(tenant, actor, "sync.approve.erp_write", {"proposal": pid, "erp": adapter.key, "erp_record": ref.url, "edited": edited,
-                                                          "summary": p["summary"]})
+                                                          "summary": p["summary"], "confirmed_warnings": p["confirmed_warnings"],
+                                                          "checks": [c["kind"] for c in p.get("checks", [])]})
     return p

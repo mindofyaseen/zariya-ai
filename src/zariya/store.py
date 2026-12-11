@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -14,6 +15,7 @@ from typing import Any
 from . import config
 
 _TENANT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,62}$")
+_LOCAL_LOCK = threading.RLock()
 
 
 def _check(tenant: str) -> str:
@@ -44,7 +46,54 @@ class Store:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(body, encoding="utf-8")
             return
-        self.ddb.put_item(Item={"pk": f"T#{tenant}", "sk": sk, "data": body, "ts": int(time.time())})
+        item = {"pk": f"T#{tenant}", "sk": sk, "data": body, "ts": int(time.time())}
+        if isinstance(data.get("status"), str):
+            item["st"] = data["status"]  # top-level copy so conditional writes can check it (see transition)
+        self.ddb.put_item(Item=item)
+
+    def transition(self, tenant: str, sk: str, expect: str | tuple[str, ...], data: dict) -> bool:
+        """Optimistic concurrency: write `data` only if the record's status is still `expect`.
+        Returns False when someone else changed it first (two approvals of the same entry, a retry, ...).
+        This is what stops one proposal from being written to the ERP twice."""
+        _check(tenant)
+        expects = (expect,) if isinstance(expect, str) else tuple(expect)
+        if self.local:
+            with _LOCAL_LOCK:
+                cur = self.get(tenant, sk)
+                if not cur or cur.get("status") not in expects:
+                    return False
+                self.put(tenant, sk, data)
+                return True
+        body = json.dumps(data, default=str)
+        names = {f":e{i}": e for i, e in enumerate(expects)}
+        try:
+            self.ddb.put_item(Item={"pk": f"T#{tenant}", "sk": sk, "data": body, "ts": int(time.time()),
+                                    **({"st": data["status"]} if isinstance(data.get("status"), str) else {})},
+                              # rows written before this field existed have no `st`: the caller has already checked
+                              # their status, and the first conditional write sets `st`, so a second writer still loses
+                              ConditionExpression="st IN (" + ", ".join(names) + ") OR attribute_not_exists(st)",
+                              ExpressionAttributeValues=names)
+            return True
+        except self.ddb.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
+
+    def put_new(self, tenant: str, sk: str, data: dict) -> bool:
+        """Create only if absent (idempotent creates, e.g. one link per pair of businesses)."""
+        _check(tenant)
+        if self.local:
+            with _LOCAL_LOCK:
+                if self.get(tenant, sk) is not None:
+                    return False
+                self.put(tenant, sk, data)
+                return True
+        item = {"pk": f"T#{tenant}", "sk": sk, "data": json.dumps(data, default=str), "ts": int(time.time())}
+        if isinstance(data.get("status"), str):
+            item["st"] = data["status"]
+        try:
+            self.ddb.put_item(Item=item, ConditionExpression="attribute_not_exists(sk)")
+            return True
+        except self.ddb.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
 
     def get(self, tenant: str, sk: str) -> dict | None:
         _check(tenant)
@@ -52,7 +101,7 @@ class Store:
             p = self.local / tenant / "rec" / (sk.replace("#", "__") + ".json")
             return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
         r = self.ddb.get_item(Key={"pk": f"T#{tenant}", "sk": sk}).get("Item")
-        return json.loads(r["data"]) if r else None
+        return json.loads(r["data"]) if r and "data" in r else None
 
     def query(self, tenant: str, prefix: str, limit: int = 200, newest_first: bool = True) -> list[dict]:
         _check(tenant)
@@ -64,7 +113,7 @@ class Store:
         from boto3.dynamodb.conditions import Key
         r = self.ddb.query(KeyConditionExpression=Key("pk").eq(f"T#{tenant}") & Key("sk").begins_with(prefix),
                            ScanIndexForward=not newest_first, Limit=limit)
-        return [json.loads(i["data"]) for i in r.get("Items", [])]
+        return [json.loads(i["data"]) for i in r.get("Items", []) if "data" in i]
 
     def keys(self, tenant: str, prefix: str, limit: int = 1000) -> list[str]:
         _check(tenant)
@@ -93,14 +142,25 @@ class Store:
 
     def incr(self, tenant: str, sk: str, ttl_seconds: int) -> int:
         """Atomic counter (rate limits). DynamoDB TTL removes the row after ttl_seconds."""
+        return self.incr_by(tenant, sk, 1, ttl_seconds)
+
+    def incr_by(self, tenant: str, sk: str, n: int, ttl_seconds: int) -> int:
         _check(tenant)
         if self.local:
-            cur = (self.get(tenant, sk) or {}).get("n", 0) + 1
-            self.put(tenant, sk, {"n": cur})
+            with _LOCAL_LOCK:
+                cur = (self.get(tenant, sk) or {}).get("n", 0) + n
+                self.put(tenant, sk, {"n": cur})
             return cur
         r = self.ddb.update_item(Key={"pk": f"T#{tenant}", "sk": sk}, UpdateExpression="ADD n :one SET expires = if_not_exists(expires, :exp)",
-                                 ExpressionAttributeValues={":one": 1, ":exp": int(time.time()) + ttl_seconds}, ReturnValues="UPDATED_NEW")
+                                 ExpressionAttributeValues={":one": n, ":exp": int(time.time()) + ttl_seconds}, ReturnValues="UPDATED_NEW")
         return int(r["Attributes"]["n"])
+
+    def get_counter(self, tenant: str, sk: str) -> int:
+        _check(tenant)
+        if self.local:
+            return int((self.get(tenant, sk) or {}).get("n", 0))
+        r = self.ddb.get_item(Key={"pk": f"T#{tenant}", "sk": sk}).get("Item")
+        return int(r.get("n", 0)) if r else 0
 
     # ------------------------------------------------------------------ blobs
     def put_blob(self, tenant: str, key: str, data: bytes | dict) -> str:

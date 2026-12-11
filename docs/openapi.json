@@ -1,0 +1,1887 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Zariya AI API",
+  "version": "3.0",
+  "description": "Multi-business agentic ERP layer. Roles per route in x-roles."
+ },
+ "components": {
+  "securitySchemes": {
+   "zariyaKey": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "x-zariya-key"
+   }
+  }
+ },
+ "paths": {
+  "/api/me": {
+   "get": {
+    "summary": "Who am I: business profile, role, connected ERPs",
+    "tags": [
+     "business"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "staff",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/settings": {
+   "get": {
+    "summary": "Business settings (shadow mode, approval threshold, risk alerts, agent limits)",
+    "tags": [
+     "business"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   },
+   "put": {
+    "summary": "Change business profile/settings (audited, before/after)",
+    "tags": [
+     "business"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/keys": {
+   "post": {
+    "summary": "Issue a staff key for this business (shown once)",
+    "tags": [
+     "business"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/erps": {
+   "get": {
+    "summary": "ERP skill packs with this business's connection status",
+    "tags": [
+     "erp"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/erps/capabilities": {
+   "get": {
+    "summary": "Honest capability matrix of every ERP adapter",
+    "tags": [
+     "erp"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "staff",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/erps/{erp}/connect": {
+   "post": {
+    "summary": "Store ERP credentials in Secrets Manager (never returned) and test them",
+    "tags": [
+     "erp"
+    ],
+    "parameters": [
+     {
+      "name": "erp",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/erps/{erp}/test": {
+   "post": {
+    "summary": "Health check of a connected ERP",
+    "tags": [
+     "erp"
+    ],
+    "parameters": [
+     {
+      "name": "erp",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/uploads": {
+   "post": {
+    "summary": "Presigned upload URL for a file (tenant-scoped key)",
+    "tags": [
+     "migrate"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "staff",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/demo/sample-files": {
+   "post": {
+    "summary": "Copy bundled fictional sample files into this business",
+    "tags": [
+     "migrate"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/jobs": {
+   "post": {
+    "summary": "Start a migration job (parse -> plan -> approval -> write)",
+    "tags": [
+     "migrate"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   },
+   "get": {
+    "summary": "Recent jobs",
+    "tags": [
+     "migrate"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/jobs/{id}": {
+   "get": {
+    "summary": "Job status, plan preview, X-ray, ERP results",
+    "tags": [
+     "migrate"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/jobs/{id}/approve": {
+   "post": {
+    "summary": "Approve the exact plan (plan_hash) -> ERP writes",
+    "tags": [
+     "migrate"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/jobs/{id}/reject": {
+   "post": {
+    "summary": "Reject the plan",
+    "tags": [
+     "migrate"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/erp-switch": {
+   "post": {
+    "summary": "ERP badlo: export from one ERP, plan, approve, write to another",
+    "tags": [
+     "migrate"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/sync/messages": {
+   "post": {
+    "summary": "Daily sync: a message or photo becomes pending proposals",
+    "tags": [
+     "sync"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "staff",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/sync/proposals": {
+   "get": {
+    "summary": "Approval queue",
+    "tags": [
+     "sync"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "staff",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/sync/proposals/{id}/decide": {
+   "post": {
+    "summary": "Approve (writes to ERP) or reject one proposal; conflict-safe",
+    "tags": [
+     "sync"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/trust": {
+   "get": {
+    "summary": "Shadow-mode trust score",
+    "tags": [
+     "sync"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/ask": {
+   "post": {
+    "summary": "Single-question answer from the ERP (read-only)",
+    "tags": [
+     "agent"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/agent": {
+   "post": {
+    "summary": "Zariya Agent: multi-step, any ERP, guardrailed, proposals only",
+    "tags": [
+     "agent"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/agent/runs": {
+   "get": {
+    "summary": "Recent agent runs with traces",
+    "tags": [
+     "agent"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/agent/tools": {
+   "get": {
+    "summary": "Tools the agent has for this business (generated from ERP capabilities)",
+    "tags": [
+     "agent"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/memory": {
+   "get": {
+    "summary": "Business facts the agent remembers",
+    "tags": [
+     "agent"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/memory/{id}": {
+   "delete": {
+    "summary": "Forget one fact",
+    "tags": [
+     "agent"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/insights": {
+   "get": {
+    "summary": "Leakage Finder, Galti Pakar, credit scores",
+    "tags": [
+     "insights"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/findings/{id}/decide": {
+   "post": {
+    "summary": "Decide a finding (bill / receipt -> proposal; keep books; ignore)",
+    "tags": [
+     "insights"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/money-found": {
+   "get": {
+    "summary": "Paisa Mila meter with its parts",
+    "tags": [
+     "insights"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/forecast": {
+   "get": {
+    "summary": "7-day cash collection forecast",
+    "tags": [
+     "insights"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/risk/check": {
+   "post": {
+    "summary": "Udhaar risk check for a customer and amount",
+    "tags": [
+     "insights"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "staff",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/staff": {
+   "get": {
+    "summary": "Staff discrepancy view (facts only)",
+    "tags": [
+     "insights"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/drift/{erp}/check": {
+   "post": {
+    "summary": "Run the ERP drift detector now",
+    "tags": [
+     "drift"
+    ],
+    "parameters": [
+     {
+      "name": "erp",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/drift": {
+   "get": {
+    "summary": "Latest drift results per ERP + cross-ERP comparison",
+    "tags": [
+     "drift"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/drift/{erp}/{id}/decide": {
+   "post": {
+    "summary": "accept_erp / retry_writes / investigate / ignore (first decision wins)",
+    "tags": [
+     "drift"
+    ],
+    "parameters": [
+     {
+      "name": "erp",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/drift/{erp}/{id}/reopen": {
+   "post": {
+    "summary": "Reopen a decided drift item",
+    "tags": [
+     "drift"
+    ],
+    "parameters": [
+     {
+      "name": "erp",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/recovery/drafts": {
+   "post": {
+    "summary": "Udhaar Recovery Agent: create reminder drafts",
+    "tags": [
+     "recovery"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/recovery": {
+   "get": {
+    "summary": "Drafts, sent reminders and the outbox",
+    "tags": [
+     "recovery"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/recovery/{id}/decide": {
+   "post": {
+    "summary": "Approve (send) or reject a reminder; never sent twice",
+    "tags": [
+     "recovery"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/recovery/{id}/reply": {
+   "post": {
+    "summary": "Record the customer's reply (promise tracking)",
+    "tags": [
+     "recovery"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/report/morning": {
+   "get": {
+    "summary": "Subah ki report preview",
+    "tags": [
+     "recovery"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/report/morning/send": {
+   "post": {
+    "summary": "Send the morning report to the owner's inbox",
+    "tags": [
+     "recovery"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/network": {
+   "get": {
+    "summary": "My network code and links",
+    "tags": [
+     "network"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/network/links": {
+   "post": {
+    "summary": "Ask another business to link books (needs their consent)",
+    "tags": [
+     "network"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/network/links/{id}/accept": {
+   "post": {
+    "summary": "Accept a link request",
+    "tags": [
+     "network"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/network/links/{id}/decline": {
+   "post": {
+    "summary": "Decline a link request",
+    "tags": [
+     "network"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/network/links/{id}/revoke": {
+   "post": {
+    "summary": "Revoke a link",
+    "tags": [
+     "network"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/network/links/{id}/reconcile": {
+   "get": {
+    "summary": "Match both businesses' books (only documents between them)",
+    "tags": [
+     "network"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/network/links/{id}/items/{item}/decide": {
+   "post": {
+    "summary": "agree_with_peer / mine_is_right / investigate",
+    "tags": [
+     "network"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "item",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/guardrails/events": {
+   "get": {
+    "summary": "Which guardrail layer stopped what (PII masked)",
+    "tags": [
+     "guardrails"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/audit": {
+   "get": {
+    "summary": "Audit log of this business",
+    "tags": [
+     "guardrails"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "owner",
+     "judge",
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/admin/overview": {
+   "get": {
+    "summary": "Platform dashboard: every business's health, money found, usage, cost",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/admin/tenants": {
+   "get": {
+    "summary": "All businesses",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   },
+   "post": {
+    "summary": "Create a business (returns its first owner key once)",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/admin/tenants/{tenant}": {
+   "get": {
+    "summary": "One business in detail",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [
+     {
+      "name": "tenant",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/admin/tenants/{tenant}/status": {
+   "post": {
+    "summary": "Suspend or resume a business",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [
+     {
+      "name": "tenant",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/admin/tenants/{tenant}/keys": {
+   "post": {
+    "summary": "Issue an owner/staff key for a business",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [
+     {
+      "name": "tenant",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-roles": [
+     "platform_admin"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/admin/audit": {
+   "get": {
+    "summary": "Audit log of a business (?tenant=) or the platform; the read is audited",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/admin/guardrails": {
+   "get": {
+    "summary": "Guardrail events across businesses",
+    "tags": [
+     "admin"
+    ],
+    "parameters": [],
+    "x-roles": [
+     "platform_admin",
+     "platform_viewer"
+    ],
+    "security": [
+     {
+      "zariyaKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "403": {
+      "description": "role not allowed / conflict"
+     }
+    }
+   }
+  },
+  "/api/guardrails/layers": {
+   "get": {
+    "summary": "public",
+    "tags": [
+     "public"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/demo/session": {
+   "post": {
+    "summary": "public",
+    "tags": [
+     "public"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/openapi.json": {
+   "get": {
+    "summary": "public",
+    "tags": [
+     "public"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/health": {
+   "get": {
+    "summary": "public",
+    "tags": [
+     "public"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  }
+ }
+}

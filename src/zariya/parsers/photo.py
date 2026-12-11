@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 import re
 
-from .. import config
 from ..ai.bedrock import converse, image_block
 from ..cleaning.normalize import parse_number
 from ..canonical import Dataset
@@ -55,7 +54,8 @@ _NOISE_RE = re.compile(r"\b(parchi|bill|invoice|date|cash memo|memo)\b|[-:]", re
 
 def _is_own(text: str) -> bool:
     t = text.lower()
-    return any(n.lower() in t for n in config.OWN_BUSINESS_NAMES)
+    from ..context import own_business_names
+    return any(n.lower() in t for n in own_business_names())
 
 
 def _clean_header(text: str) -> str:

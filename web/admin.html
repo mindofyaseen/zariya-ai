@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zariya AI - Platform admin</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<style>
+  body { max-width: 1200px; margin: 0 auto; padding: 16px; font-family: system-ui, sans-serif; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  .green { color: #127a3a; } .amber { color: #a66300; } .red { color: #b42318; }
+  .tiles { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+  .tile { border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; min-width: 140px; }
+  .tile b { display: block; font-size: 22px; }
+  pre { background: #f6f6f6; padding: 8px; overflow: auto; max-height: 320px; font-size: 12px; }
+  .note { color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Zariya AI: platform admin</h1>
+<p class="note">Bare admin screen (the real UI is being rebuilt). SAMPLE DATA: fictional businesses. Judges get a read-only view.</p>
+<p>
+  <button id="judge">Judge view (read-only, no key)</button>
+  or admin key <input id="key" type="password" size="30"> <button id="go">Open</button>
+</p>
+<div id="out"></div>
+<h3>Selected business</h3>
+<pre id="detail">Click a business.</pre>
+<script>
+const API = (window.ZARIYA_CONFIG && window.ZARIYA_CONFIG.api) || "";
+let KEY = sessionStorage.getItem("zariya_admin_key") || "";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const rs = n => "Rs " + Math.round(n || 0).toLocaleString("en-PK");
+
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, {...opts, headers: {"content-type": "application/json", "x-zariya-key": KEY, ...(opts.headers || {})}});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+
+async function load() {
+  const out = document.getElementById("out");
+  out.textContent = "Loading...";
+  try {
+    const o = await api("/api/admin/overview");
+    const t = o.totals;
+    out.innerHTML = `<div class="tiles">
+      <div class="tile">Businesses<b>${t.businesses}</b>${t.active} active</div>
+      <div class="tile">Health<b><span class="green">${t.health.green}</span> / <span class="amber">${t.health.amber}</span> / <span class="red">${t.health.red}</span></b>green / amber / red</div>
+      <div class="tile">Paisa mila (all)<b>${rs(t.money_found)}</b>leakage + missing receipts</div>
+      <div class="tile">Waiting approval<b>${t.pending_approvals}</b>entries</div>
+      <div class="tile">Guardrail blocks<b>${t.guardrail_blocks}</b>this month</div>
+      <div class="tile">Est. AWS cost<b>$${t.est_cost_usd_month}</b>${t.llm_calls} LLM calls, ${t.erp_writes} ERP writes</div>
+    </div>
+    <table><tr><th>Business</th><th>Health</th><th>ERPs</th><th>Last migration</th><th>Paisa mila</th><th>Pending</th><th>Guardrails</th><th>Cost</th></tr>
+    ${o.businesses.map(b => `<tr data-id="${esc(b.id)}" style="cursor:pointer">
+      <td><b>${esc(b.name)}</b><br><span class="note">${esc(b.city)} - ${esc(b.kind)} - ${esc(b.status)}</span></td>
+      <td class="${esc(b.health)}">${esc(b.health)}<br><span class="note">${esc([...b.problems, ...b.warnings].join("; "))}</span></td>
+      <td>${Object.entries(b.erps || {}).map(([e, s]) => `${esc(e)}: ${esc(s)}`).join("<br>")}</td>
+      <td>${b.last_job ? esc(b.last_job.status + " " + (b.last_job.created || "")) : "-"}</td>
+      <td>${rs(b.money_found)}</td><td>${b.pending_approvals}</td><td>${b.guardrail_blocks}</td>
+      <td>$${b.usage.est_cost_usd}</td></tr>`).join("")}</table>
+    <p class="note">${esc(o.note)}</p>`;
+    out.querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = async () => {
+      document.getElementById("detail").textContent = JSON.stringify(await api("/api/admin/tenants/" + tr.dataset.id), null, 2);
+    });
+  } catch (e) { out.textContent = "Error: " + e.message; }
+}
+
+document.getElementById("go").onclick = () => { KEY = document.getElementById("key").value.trim(); sessionStorage.setItem("zariya_admin_key", KEY); load(); };
+document.getElementById("judge").onclick = async () => {
+  const r = await fetch(API + "/api/demo/session", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({as: "admin"})});
+  const j = await r.json();
+  if (!r.ok) { document.getElementById("out").textContent = "Error: " + j.error; return; }
+  KEY = j.token; sessionStorage.setItem("zariya_admin_key", KEY); load();
+};
+if (KEY) load();
+</script>
+</body>
+</html>

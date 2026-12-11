@@ -53,10 +53,18 @@ class ERPNextAdapter(ERPAdapter):
     def post(self, path: str, body: dict) -> Any:
         return http.request("POST", f"{self.url}{path}", headers=self.h, json_body=body)
 
-    def find(self, doctype: str, filters: list, fields: list[str] | None = None) -> list[dict]:
-        r = self.get(f"/api/resource/{urllib.parse.quote(doctype)}",
-                     {"filters": json.dumps(filters), "fields": json.dumps(fields or ["name"]), "limit_page_length": 500})
-        return r.get("data", [])
+    def find(self, doctype: str, filters: list, fields: list[str] | None = None, limit: int = 500) -> list[dict]:
+        """limit=0 pages through everything (reads over 500 customers must not silently stop at 500 rows)."""
+        page = 500 if limit == 0 else min(limit, 500)
+        out: list[dict] = []
+        while True:
+            r = self.get(f"/api/resource/{urllib.parse.quote(doctype)}",
+                         {"filters": json.dumps(filters), "fields": json.dumps(fields or ["name"]),
+                          "limit_start": len(out), "limit_page_length": page})
+            rows = r.get("data", [])
+            out += rows
+            if limit or len(rows) < page:
+                return out[:limit] if limit else out
 
     def insert(self, doctype: str, doc: dict) -> dict:
         return self.post(f"/api/resource/{urllib.parse.quote(doctype)}", doc)["data"]
@@ -229,7 +237,7 @@ class ERPNextAdapter(ERPAdapter):
 
     # ---------------------------------------------------------------- reads
     def receivables(self) -> list[dict]:
-        rows = self.find("GL Entry", [["party_type", "=", "Customer"], ["is_cancelled", "=", 0]], ["party", "debit", "credit"])
+        rows = self.find("GL Entry", [["party_type", "=", "Customer"], ["is_cancelled", "=", 0]], ["party", "debit", "credit"], limit=0)
         bal: dict[str, float] = {}
         for r in rows:
             bal[r["party"]] = bal.get(r["party"], 0) + (r["debit"] or 0) - (r["credit"] or 0)
@@ -237,6 +245,15 @@ class ERPNextAdapter(ERPAdapter):
                       key=lambda x: -x["amount"])
 
     def sales_lines(self) -> list[dict]:
+        try:  # one paged query with the child table joined (Frappe get_list supports `tabChild`.field)
+            rows = self.find("Sales Invoice", [["docstatus", "=", 1]],
+                             ["name", "customer", "posting_date", "`tabSales Invoice Item`.item_name",
+                              "`tabSales Invoice Item`.qty", "`tabSales Invoice Item`.amount"], limit=0)
+            if rows and "item_name" in rows[0]:
+                return [{"date": r["posting_date"], "party": r["customer"], "item": r["item_name"], "qty": r["qty"],
+                         "amount": r["amount"], "doc": r["name"], "ref_url": self.link("Sales Invoice", r["name"])} for r in rows]
+        except http.HttpError:
+            pass
         invs = {i["name"]: i for i in self.find("Sales Invoice", [["docstatus", "=", 1]], ["name", "customer", "posting_date"])}
         out = []
         for name, inv in invs.items():
@@ -246,9 +263,30 @@ class ERPNextAdapter(ERPAdapter):
                             "amount": it["amount"], "doc": name, "ref_url": self.link("Sales Invoice", name)})
         return out
 
+    def parties(self) -> list[dict]:
+        cust = self.find("Customer", [["disabled", "=", 0]], ["name", "customer_name", "customer_details"], limit=0)
+        sup = {s["supplier_name"] for s in self.find("Supplier", [["disabled", "=", 0]], ["supplier_name"], limit=0)}
+        out = [{"name": c["customer_name"], "ref": _cid(c.get("customer_details")), "phone": "", "city": "",
+                "roles": ["customer"] + (["supplier"] if c["customer_name"] in sup else [])} for c in cust]
+        names = {c["customer_name"] for c in cust}
+        out += [{"name": s, "ref": "", "phone": "", "city": "", "roles": ["supplier"]} for s in sorted(sup - names)]
+        return out
+
+    def items(self) -> list[dict]:
+        rows = self.find("Item", [["disabled", "=", 0]], ["item_code", "item_name", "stock_uom", "standard_rate", "valuation_rate", "description"], limit=0)
+        return [{"name": r["item_name"] or r["item_code"], "ref": _cid(r.get("description")) or r["item_code"], "uom": r["stock_uom"],
+                 "sale_price": r.get("standard_rate") or 0, "cost_price": r.get("valuation_rate") or 0} for r in rows]
+
     def stock_levels(self) -> list[dict]:
-        bins = self.find("Bin", [], ["item_code", "actual_qty", "stock_uom"])
+        bins = self.find("Bin", [], ["item_code", "actual_qty", "stock_uom"], limit=0)
         return [{"item": b["item_code"], "qty": b["actual_qty"], "uom": b["stock_uom"], "ref_url": self.link("Item", b["item_code"])} for b in bins]
+
+
+def _cid(note: str | None) -> str:
+    """The canonical id Zariya wrote into the record's notes ("Created by Zariya AI [P-...]")."""
+    import re
+    m = re.search(r"\[((?:P|I)-[0-9a-f]{10})\]", note or "")
+    return m.group(1) if m else ""
 
 
 def _note(prov, aliases, cid) -> str:

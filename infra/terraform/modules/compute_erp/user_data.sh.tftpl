@@ -24,6 +24,9 @@ ${odoo_host} {
 ${erpnext_host} {
   reverse_proxy 127.0.0.1:8080
 }
+${dolibarr_host} {
+  reverse_proxy 127.0.0.1:8090
+}
 CADDY
 docker run -d --name caddy --restart unless-stopped --network host \
   -v /opt/caddy/Caddyfile:/etc/caddy/Caddyfile -v caddy_data:/data caddy:2
@@ -67,5 +70,41 @@ mkdir -p /opt/erpnext && cd /opt/erpnext
 curl -fsSL https://raw.githubusercontent.com/frappe/frappe_docker/main/pwd.yml -o compose.yml
 sed -i "s/--admin-password=admin/--admin-password=$ERPNEXT_PW/" compose.yml
 sed -i 's/"8080:8080"/"127.0.0.1:8080:8080"/' compose.yml
+docker compose up -d
+
+# ---------- Dolibarr (same steps as scripts/erp_host/dolibarr.sh) ----------
+DPW=$(echo "$SECRET" | jq -r .dolibarr_admin_password)
+DBPW=$(echo "$SECRET" | jq -r .dolibarr_db_password)
+mkdir -p /opt/dolibarr && cd /opt/dolibarr
+printf 'DOLI_DB_PASSWORD=%s\nDOLI_ADMIN_PASSWORD=%s\n' "$DBPW" "$DPW" > .env && chmod 600 .env
+cat > compose.yml <<'YML'
+services:
+  db:
+    image: mariadb:11
+    environment: { MARIADB_RANDOM_ROOT_PASSWORD: "1", MARIADB_DATABASE: dolidb, MARIADB_USER: dolidbuser, MARIADB_PASSWORD: "$${DOLI_DB_PASSWORD}" }
+    volumes: [dolibarr-db:/var/lib/mysql]
+    mem_limit: 512m
+    restart: unless-stopped
+  web:
+    image: dolibarr/dolibarr:latest
+    depends_on: [db]
+    environment:
+      DOLI_DB_HOST: db
+      DOLI_DB_NAME: dolidb
+      DOLI_DB_USER: dolidbuser
+      DOLI_DB_PASSWORD: "$${DOLI_DB_PASSWORD}"
+      DOLI_URL_ROOT: "https://${dolibarr_host}"
+      DOLI_ADMIN_LOGIN: admin
+      DOLI_ADMIN_PASSWORD: "$${DOLI_ADMIN_PASSWORD}"
+      DOLI_COMPANY_NAME: "Bilal General Store (FICTIONAL SAMPLE)"
+      DOLI_COMPANY_COUNTRYCODE: "PK"
+      DOLI_ENABLE_MODULES: "Societe,Facture,Product,Stock,Banque,Fournisseur,Api"
+      PHP_INI_DATE_TIMEZONE: "Asia/Karachi"
+    ports: ["127.0.0.1:8090:80"]
+    volumes: [dolibarr-docs:/var/www/documents]
+    mem_limit: 512m
+    restart: unless-stopped
+volumes: { dolibarr-db: {}, dolibarr-docs: {} }
+YML
 docker compose up -d
 echo "UNSEEN BOOTSTRAP DONE"

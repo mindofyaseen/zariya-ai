@@ -93,6 +93,7 @@ def converse(system: str, messages: list[dict], *, tools: list[dict] | None = No
     cached = _cache_get(key)
     if cached:
         return cached | {"cached": True}
+    from ..context import add_usage
 
     last_err: Exception | None = None
     for model in models:
@@ -102,6 +103,9 @@ def converse(system: str, messages: list[dict], *, tools: list[dict] | None = No
                 resp = client().converse(modelId=model, **req)
                 out = _parse(resp, model)
                 out["latency_ms"] = int((time.time() - t0) * 1000)
+                add_usage("llm_calls", 1)
+                add_usage("llm_tokens_in", out["usage"].get("inputTokens", 0))
+                add_usage("llm_tokens_out", out["usage"].get("outputTokens", 0))
                 _cache_put(key, out)
                 return out | {"cached": False}
             except ClientError as e:
@@ -118,9 +122,10 @@ def converse(system: str, messages: list[dict], *, tools: list[dict] | None = No
 def _parse(resp: dict, model: str) -> dict:
     content = resp["output"]["message"]["content"]
     text = "".join(c.get("text", "") for c in content)
-    tool_uses = [{"name": c["toolUse"]["name"], "input": c["toolUse"]["input"]} for c in content if "toolUse" in c]
+    tool_uses = [{"name": c["toolUse"]["name"], "input": c["toolUse"]["input"], "id": c["toolUse"].get("toolUseId", "")}
+                 for c in content if "toolUse" in c]
     return {"text": text, "tool_uses": tool_uses, "model": model, "stop_reason": resp.get("stopReason"),
-            "usage": resp.get("usage", {})}
+            "usage": resp.get("usage", {}), "content": content}
 
 
 def _strip_bytes(obj: Any) -> Any:

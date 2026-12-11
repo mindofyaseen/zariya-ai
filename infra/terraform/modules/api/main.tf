@@ -46,7 +46,9 @@ locals {
     ZARIYA_OWN_BUSINESS           = var.own_business
     ZARIYA_LLM_CACHE              = "0"
     ZARIYA_DEMO_TENANT            = var.tenant_id
+    ZARIYA_DEMO_TENANTS           = "${var.tenant_id},demo-bilal-store"
     ZARIYA_ERP_WRITE_THREADS      = "4"
+    ZARIYA_KMS_KEY_ARN            = var.kms_key_arn
   }
 }
 
@@ -63,9 +65,17 @@ resource "aws_secretsmanager_secret" "demo_keys" {
   name       = "${var.name}/platform/demo-keys"
   kms_key_id = var.kms_key_arn
 }
+resource "random_password" "admin" { # platform admin (Zariya operator) key: all businesses, every read audited
+  length  = 32
+  special = false
+}
 resource "aws_secretsmanager_secret_version" "demo_keys" {
-  secret_id     = aws_secretsmanager_secret.demo_keys.id
-  secret_string = jsonencode({ keys = { (random_password.demo.result) = var.tenant_id }, session_secret = random_password.session.result })
+  secret_id = aws_secretsmanager_secret.demo_keys.id
+  secret_string = jsonencode({
+    keys           = { (random_password.demo.result) = var.tenant_id }
+    admin_keys     = { (random_password.admin.result) = "platform_admin" }
+    session_secret = random_password.session.result
+  })
 }
 
 # ---------- IAM ----------
@@ -133,6 +143,13 @@ data "aws_iam_policy_document" "api_extra" {
     sid       = "DemoKeys"
     actions   = ["secretsmanager:GetSecretValue"]
     resources = [aws_secretsmanager_secret.demo_keys.arn]
+  }
+  statement {
+    # "Connect your ERP": the owner's credentials go straight into a secret under THIS business's prefix.
+    # Values are never read back to the browser; Describe lets us tell "missing" from "incomplete".
+    sid       = "TenantErpSecretCreate"
+    actions   = ["secretsmanager:CreateSecret", "secretsmanager:DescribeSecret", "secretsmanager:TagResource"]
+    resources = [local.tenant_secrets]
   }
   statement {
     sid       = "Workflow"
@@ -275,6 +292,10 @@ output "demo_key" {
   value     = random_password.demo.result
   sensitive = true
 }
+output "admin_key" {
+  value     = random_password.admin.result
+  sensitive = true
+}
 
 # ---------- EventBridge Scheduler: Subah ki report (08:00 PKT) + daily demo reset (04:00 PKT) ----------
 data "aws_iam_policy_document" "scheduler_assume" {
@@ -302,7 +323,7 @@ resource "aws_iam_role_policy" "scheduler" {
 }
 locals {
   schedules = {
-    "morning-report" = { cron = "cron(0 8 * * ? *)", action = "morning_report" }
+    "morning-report" = { cron = "cron(0 8 * * ? *)", action = "morning_report_all" } # every active business
     "demo-reset"     = { cron = "cron(0 4 * * ? *)", action = "demo_reset" }
   }
 }
@@ -315,7 +336,7 @@ resource "aws_scheduler_schedule" "daily" {
   target {
     arn      = aws_lambda_function.worker.arn
     role_arn = aws_iam_role.scheduler.arn
-    input    = jsonencode({ action = each.value.action, tenant = var.tenant_id })
+    input    = jsonencode({ action = each.value.action, tenant = "platform" }) # worker fans out to every (demo) business
     retry_policy {
       maximum_retry_attempts = 2
     }

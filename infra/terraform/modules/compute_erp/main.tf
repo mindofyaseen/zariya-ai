@@ -71,9 +71,10 @@ resource "aws_eip" "erp" {
 }
 
 locals {
-  dashed       = replace(aws_eip.erp.public_ip, ".", "-")
-  odoo_host    = "odoo-${local.dashed}.sslip.io"
-  erpnext_host = "erpnext-${local.dashed}.sslip.io"
+  dashed        = replace(aws_eip.erp.public_ip, ".", "-")
+  odoo_host     = "odoo-${local.dashed}.sslip.io"
+  erpnext_host  = "erpnext-${local.dashed}.sslip.io"
+  dolibarr_host = "dolibarr-${local.dashed}.sslip.io"
 }
 
 resource "aws_instance" "erp" {
@@ -92,14 +93,17 @@ resource "aws_instance" "erp" {
     encrypted   = true
   }
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
-    region       = data.aws_region.r.region
-    secret_arn   = var.bootstrap_secret_arn
-    odoo_host    = local.odoo_host
-    erpnext_host = local.erpnext_host
+    region        = data.aws_region.r.region
+    secret_arn    = var.bootstrap_secret_arn
+    odoo_host     = local.odoo_host
+    erpnext_host  = local.erpnext_host
+    dolibarr_host = local.dolibarr_host
   })
   user_data_replace_on_change = false
   tags                        = { Name = "${var.name}-erp-host" }
-  lifecycle { ignore_changes = [ami] }
+  # user_data only runs on a fresh host; on the running host new ERPs (Dolibarr) are added with
+  # scripts/erp_host/*.sh over SSM, so a template change must not stop/start the instance.
+  lifecycle { ignore_changes = [ami, user_data] }
 }
 
 resource "aws_eip_association" "erp" {
@@ -109,5 +113,6 @@ resource "aws_eip_association" "erp" {
 
 output "odoo_url" { value = "https://${local.odoo_host}" }
 output "erpnext_url" { value = "https://${local.erpnext_host}" }
+output "dolibarr_url" { value = "https://${local.dolibarr_host}" }
 output "instance_id" { value = aws_instance.erp.id }
 output "public_ip" { value = aws_eip.erp.public_ip }

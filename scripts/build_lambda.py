@@ -16,7 +16,7 @@ def main() -> None:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", str(ROOT / "requirements.txt"), "--target", str(OUT),
                     "--platform", "manylinux2014_x86_64", "--only-binary=:all:", "--python-version", "3.12", "--implementation", "cp"], check=True)
     shutil.copytree(ROOT / "src" / "zariya", OUT / "zariya", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    for folder in ("al_noor_traders", "al_noor_full_500", "al_noor_full_5000"):  # fictional sample sets
+    for folder in ("al_noor_traders", "al_noor_full_500", "al_noor_full_5000", "bilal_store_network"):  # fictional sample sets
         shutil.copytree(ROOT / "sample_data" / folder, OUT / "zariya" / "samples" / folder,
                         ignore=shutil.ignore_patterns("answer_key.json"))
     z = ROOT / "build" / "lambda.zip"

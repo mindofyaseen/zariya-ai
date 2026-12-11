@@ -39,6 +39,15 @@ resource "random_password" "odoo_master" {
   special = false
 }
 
+resource "random_password" "dolibarr" {
+  length  = 24
+  special = false
+}
+resource "random_password" "dolibarr_db" {
+  length  = 24
+  special = false
+}
+
 resource "aws_secretsmanager_secret" "erp_bootstrap" {
   name       = "${var.name}/platform/erp-bootstrap"
   kms_key_id = aws_kms_key.main.arn
@@ -46,9 +55,11 @@ resource "aws_secretsmanager_secret" "erp_bootstrap" {
 resource "aws_secretsmanager_secret_version" "erp_bootstrap" {
   secret_id = aws_secretsmanager_secret.erp_bootstrap.id
   secret_string = jsonencode({
-    odoo_admin_password    = random_password.odoo.result
-    odoo_master_password   = random_password.odoo_master.result
-    erpnext_admin_password = random_password.erpnext.result
+    odoo_admin_password     = random_password.odoo.result
+    odoo_master_password    = random_password.odoo_master.result
+    erpnext_admin_password  = random_password.erpnext.result
+    dolibarr_admin_password = random_password.dolibarr.result
+    dolibarr_db_password    = random_password.dolibarr_db.result
   })
 }
 

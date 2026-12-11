@@ -16,3 +16,7 @@ dist/
 .pytest_cache/
 web/config.js
 .local-store/
+
+# terraform plan files can contain secret values
+*.plan
+*.tfplan
