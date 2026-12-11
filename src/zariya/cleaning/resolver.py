@@ -94,6 +94,12 @@ class Resolver:
             score = max([item_similarity(raw_name, it.name)] + [item_similarity(raw_name, a) for a in it.aliases])
             if score > best_score:
                 best, best_score = it, score
+        if not best or best_score < ITEM_MERGE_THRESHOLD:
+            # short form ("Lipton", "dalda") that is the brand of exactly ONE known product
+            words = set(item_key(raw_name).split())
+            cands = [it for it in self.ds.items.values() if words and words <= set(item_key(it.name).split())]
+            if len(cands) == 1 and len(words) <= 2:
+                best, best_score = cands[0], 0.86
         if best and best_score >= ITEM_MERGE_THRESHOLD:
             if raw_name not in best.aliases and raw_name.lower() != best.name.lower():
                 best.aliases.append(raw_name)

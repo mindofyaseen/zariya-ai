@@ -19,4 +19,6 @@ GUARDRAIL_DATA_VERSION = os.environ.get("ZARIYA_GUARDRAIL_DATA_VERSION", "DRAFT"
 LLM_CACHE = os.environ.get("ZARIYA_LLM_CACHE", "readwrite")
 LLM_CACHE_DIR = os.environ.get("ZARIYA_LLM_CACHE_DIR", "")  # local dir; else S3 bucket prefix llm-cache/
 STATE_MACHINE_ARN = os.environ.get("ZARIYA_STATE_MACHINE_ARN", "")
-DEMO_ACCESS_KEY = os.environ.get("ZARIYA_DEMO_KEY", "")
+DEMO_KEYS_SECRET = os.environ.get("ZARIYA_DEMO_KEYS_SECRET", "unseen/platform/demo-keys")  # {"keys": {"<key>": "<tenant>"}}
+WORKER_FUNCTION = os.environ.get("ZARIYA_WORKER_FUNCTION", "")
+DEFAULT_ERPS = [e for e in os.environ.get("ZARIYA_DEFAULT_ERPS", "odoo,erpnext").split(",") if e]

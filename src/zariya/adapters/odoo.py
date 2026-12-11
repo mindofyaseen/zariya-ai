@@ -177,9 +177,12 @@ class OdooAdapter(ERPAdapter):
             so_id = self._live_sale_order(d, party, items)
         mid = self._invoice("out_invoice", d.id, party, d.date, self._lines(d.lines, items), _note(d.provenance))
         if d.paid:
-            residual = self.call("account.move", "read", [[mid]], {"fields": ["amount_residual"]})[0]["amount_residual"]
-            if residual > 0.01:  # idempotent: never pay twice on re-runs
-                self._pay_invoice(mid, min(d.paid, residual), d.date)
+            mv = self.call("account.move", "read", [[mid]], {"fields": ["amount_residual", "name"]})[0]
+            memo_field = "memo" if "memo" in self.fields("account.payment") else "ref"
+            already = self.search_one("account.payment", [[memo_field, "=", mv["name"]], ["state", "not in", ["draft", "canceled", "cancel"]]])
+            # idempotent: Odoo 18 keeps residual > 0 while a payment is "in process", so check payments too
+            if not already and mv["amount_residual"] > 0.01:
+                self._pay_invoice(mid, min(d.paid, mv["amount_residual"]), d.date)
         ref = self._ref("account.move", mid, f"Invoice {d.id} ({d.total:g})")
         if so_id:
             ref.label += f" + Sale Order #{so_id}"

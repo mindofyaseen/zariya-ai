@@ -15,3 +15,4 @@ dist/
 *.zip
 .pytest_cache/
 web/config.js
+.local-store/

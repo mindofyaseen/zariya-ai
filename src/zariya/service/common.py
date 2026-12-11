@@ -1,0 +1,95 @@
+"""Shared service helpers: ingest files into a Dataset, adapters per tenant, links, master dataset."""
+from __future__ import annotations
+
+import json
+import logging
+import time
+
+from .. import config
+from ..adapters import registry
+from ..canonical import Dataset
+from ..store import Store
+
+log = logging.getLogger("zariya")
+log.setLevel(logging.INFO)
+
+_sm = None
+
+
+def sm():
+    global _sm
+    if _sm is None:
+        import boto3
+        _sm = boto3.client("secretsmanager", region_name=config.REGION)
+    return _sm
+
+
+def adapter(tenant: str, erp: str):
+    return registry.load(erp, tenant, sm=sm(), prefix=config.SECRET_PREFIX)
+
+
+def ingest(store: Store, tenant: str, keys: list[str], use_llm: bool = True) -> tuple[Dataset, list[dict]]:
+    """S3 keys (tenant-scoped) -> one merged canonical Dataset. Returns (ds, file_reports)."""
+    from ..parsers.excel import parse_tables
+    from ..parsers.photo import read_photo
+    from ..parsers.whatsapp import migrate_chat
+    ds, reports = Dataset(), []
+    for key in keys:
+        raw = store.get_blob(tenant, key, as_json=False)
+        if raw is None:
+            reports.append({"file": key, "status": "missing"})
+            continue
+        name = key.rsplit("/", 1)[-1]
+        ext = name.rsplit(".", 1)[-1].lower()
+        t0 = time.time()
+        try:
+            if ext in ("xlsx", "xlsm", "csv"):
+                parse_tables(name, raw, ds)
+                kind = "spreadsheet"
+                meta = {}
+            elif ext == "txt":
+                migrate_chat(name, raw.decode("utf-8", errors="replace"), ds, use_llm=use_llm)
+                kind, meta = "whatsapp", {}
+            elif ext in ("png", "jpg", "jpeg", "webp"):
+                _, meta = read_photo(name, raw, ds)
+                kind = "photo"
+            else:
+                reports.append({"file": name, "status": "unsupported"})
+                continue
+            reports.append({"file": name, "kind": kind, "status": "ok", "ms": int((time.time() - t0) * 1000),
+                            **({"transcript": meta.get("transcript", [])[:40], "doc_type": meta.get("doc_type")} if kind == "photo" else {})})
+        except Exception as e:
+            log.exception("ingest failed")
+            reports.append({"file": name, "status": "error", "error": str(e)[:300]})
+    return ds, reports
+
+
+def load_links(store: Store, tenant: str, erp: str) -> dict:
+    return store.get_blob(tenant, f"links/{erp}.json") or {}
+
+
+def save_links(store: Store, tenant: str, erp: str, links: dict) -> None:
+    store.put_blob(tenant, f"links/{erp}.json", links)
+
+
+def load_master(store: Store, tenant: str) -> Dataset:
+    d = store.get_blob(tenant, "master/dataset.json")
+    return Dataset.from_dict(d) if d else Dataset()
+
+
+def save_master(store: Store, tenant: str, ds: Dataset) -> None:
+    store.put_blob(tenant, "master/dataset.json", ds.to_dict())
+
+
+def merge_master(master: Dataset, new: Dataset) -> Dataset:
+    """Keep the master list of parties/items (for entity resolution in daily sync)."""
+    for k, p in new.parties.items():
+        master.parties.setdefault(k, p)
+    for k, i in new.items.items():
+        master.items.setdefault(k, i)
+    return master
+
+
+def jlog(event: str, **kw) -> None:
+    """Structured log line. Never pass secrets, phone numbers or raw message text here."""
+    log.info(json.dumps({"event": event, **kw}, default=str))
