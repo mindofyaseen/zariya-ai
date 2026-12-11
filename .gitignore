@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+tf.plan
+.terraform.lock.hcl.bak
+build/
+dist/
+.llm-cache/
+*.zip
+.pytest_cache/
+web/config.js

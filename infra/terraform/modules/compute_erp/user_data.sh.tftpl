@@ -1,0 +1,71 @@
+#!/bin/bash
+# UNSEEN ERP host bootstrap (Amazon Linux 2023). Logs: /var/log/unseen-bootstrap.log
+exec > /var/log/unseen-bootstrap.log 2>&1
+set -euxo pipefail
+dnf install -y docker jq
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL https://github.com/docker/compose/releases/download/v2.32.4/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+# 4 GB swap as a safety net for ERPNext builds
+fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+
+SECRET=$(aws secretsmanager get-secret-value --region ${region} --secret-id ${secret_arn} --query SecretString --output text)
+ODOO_PW=$(echo "$SECRET" | jq -r .odoo_admin_password)
+ODOO_MASTER=$(echo "$SECRET" | jq -r .odoo_master_password)
+ERPNEXT_PW=$(echo "$SECRET" | jq -r .erpnext_admin_password)
+
+# ---------- Caddy (TLS) ----------
+mkdir -p /opt/caddy
+cat > /opt/caddy/Caddyfile <<CADDY
+${odoo_host} {
+  reverse_proxy 127.0.0.1:8069
+}
+${erpnext_host} {
+  reverse_proxy 127.0.0.1:8080
+}
+CADDY
+docker run -d --name caddy --restart unless-stopped --network host \
+  -v /opt/caddy/Caddyfile:/etc/caddy/Caddyfile -v caddy_data:/data caddy:2
+
+# ---------- Odoo 18 ----------
+mkdir -p /opt/odoo
+cat > /opt/odoo/odoo.conf <<CONF
+[options]
+admin_passwd = $ODOO_MASTER
+list_db = False
+dbfilter = ^unseen$
+db_name = unseen
+proxy_mode = True
+without_demo = all
+CONF
+cat > /opt/odoo/compose.yml <<'YML'
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: odoo, POSTGRES_PASSWORD: odoo, POSTGRES_DB: postgres }
+    volumes: [odoo-db:/var/lib/postgresql/data]
+    restart: unless-stopped
+  odoo:
+    image: odoo:18
+    depends_on: [db]
+    environment: { HOST: db, USER: odoo, PASSWORD: odoo }
+    ports: ["127.0.0.1:8069:8069"]
+    volumes: [odoo-data:/var/lib/odoo, ./odoo.conf:/etc/odoo/odoo.conf:ro]
+    restart: unless-stopped
+volumes: { odoo-db: {}, odoo-data: {} }
+YML
+cd /opt/odoo
+docker compose up -d db
+sleep 10
+docker compose run --rm odoo odoo -c /etc/odoo/odoo.conf -d unseen -i base,contacts,sale_management,purchase,stock,account --without-demo=all --stop-after-init
+echo "env['res.users'].browse(2).write({'password': '$ODOO_PW'}); env.cr.commit()" | docker compose run --rm -T odoo odoo shell -c /etc/odoo/odoo.conf -d unseen --no-http
+docker compose up -d odoo
+
+# ---------- ERPNext v16 (frappe_docker pwd.yml, pinned image) ----------
+mkdir -p /opt/erpnext && cd /opt/erpnext
+curl -fsSL https://raw.githubusercontent.com/frappe/frappe_docker/main/pwd.yml -o compose.yml
+sed -i "s/--admin-password=admin/--admin-password=$ERPNEXT_PW/" compose.yml
+sed -i 's/"8080:8080"/"127.0.0.1:8080:8080"/' compose.yml
+docker compose up -d
+echo "UNSEEN BOOTSTRAP DONE"

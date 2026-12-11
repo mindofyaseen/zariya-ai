@@ -1,0 +1,22 @@
+"""Runtime configuration. Model IDs are discovered per region and stored in env/config,
+never hardcoded in business logic (see scripts/discover_models.py)."""
+from __future__ import annotations
+
+import os
+
+REGION = os.environ.get("AWS_REGION", "us-east-1")
+TABLE = os.environ.get("ZARIYA_TABLE", "unseen")
+BUCKET = os.environ.get("ZARIYA_BUCKET", "")
+SECRET_PREFIX = os.environ.get("ZARIYA_SECRET_PREFIX", "unseen/tenant")
+# Comma separated, first available wins. Strong = extraction / agents / vision; fast = classification.
+MODELS_STRONG = [m for m in os.environ.get("ZARIYA_MODELS_STRONG", "").split(",") if m]
+MODELS_FAST = [m for m in os.environ.get("ZARIYA_MODELS_FAST", "").split(",") if m]
+GUARDRAIL_USER_ID = os.environ.get("ZARIYA_GUARDRAIL_USER_ID", "")
+GUARDRAIL_USER_VERSION = os.environ.get("ZARIYA_GUARDRAIL_USER_VERSION", "DRAFT")
+GUARDRAIL_DATA_ID = os.environ.get("ZARIYA_GUARDRAIL_DATA_ID", "")
+GUARDRAIL_DATA_VERSION = os.environ.get("ZARIYA_GUARDRAIL_DATA_VERSION", "DRAFT")
+# off | read | write | readwrite : cached-responses mode for slow networks / demo fallback
+LLM_CACHE = os.environ.get("ZARIYA_LLM_CACHE", "readwrite")
+LLM_CACHE_DIR = os.environ.get("ZARIYA_LLM_CACHE_DIR", "")  # local dir; else S3 bucket prefix llm-cache/
+STATE_MACHINE_ARN = os.environ.get("ZARIYA_STATE_MACHINE_ARN", "")
+DEMO_ACCESS_KEY = os.environ.get("ZARIYA_DEMO_KEY", "")
